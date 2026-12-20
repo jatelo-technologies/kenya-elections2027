@@ -65,7 +65,7 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="Polling-Station Results Verification & Tally", version="0.1.0",
+app = FastAPI(title="Kenya Elections 2027", version="0.1.0",
               description="Polling-station results verification and tally for the Kenya 2027 general election.",
               lifespan=lifespan)
 
@@ -95,9 +95,9 @@ def agent_app():
 
 
 _APPS = {
-    "public": {"name": "Kenya Election 2027 Tally", "short_name": "Tally", "start_url": "/", "scope": "/"},
-    "staff": {"name": "Tally Workbench", "short_name": "Workbench", "start_url": "/staff", "scope": "/staff"},
-    "agent": {"name": "Form Upload", "short_name": "Upload", "start_url": "/agent", "scope": "/agent"},
+    "public": {"name": "Kenya Elections 2027", "short_name": "Kenya Elections 2027", "start_url": "/", "scope": "/"},
+    "staff": {"name": "Kenya Elections 2027 Workbench", "short_name": "KE 2027 Staff", "start_url": "/staff", "scope": "/staff"},
+    "agent": {"name": "Kenya Elections 2027 Upload", "short_name": "KE 2027 Upload", "start_url": "/agent", "scope": "/agent"},
 }
 
 

@@ -101,3 +101,10 @@ def test_dashboard_footer_and_no_disclaimer(client):
     low = page.lower()
     for gone in ("unofficial", "interim register", "2017 station register", "not the iebc declaration", "est.</span>"):
         assert gone not in low, gone
+
+
+def test_app_name_is_kenya_elections_2027(client):
+    m = client.get("/manifest/public.webmanifest").json()
+    assert m["name"] == "Kenya Elections 2027" and m["short_name"] == "Kenya Elections 2027"
+    assert "tally" not in client.get("/manifest/public.webmanifest").text.lower()
+    assert "<b>Kenya Elections 2027</b>" in client.get("/").text

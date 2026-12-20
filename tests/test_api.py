@@ -107,7 +107,7 @@ def test_totp_login(client):
 
 
 def test_pages_serve(client):
-    for p in ("/", "/staff", "/agent", "/healthz", "/sw.js"):
+    for p in ("/", "/admin", "/agent", "/healthz", "/sw.js"):
         assert client.get(p).status_code == 200
 
 

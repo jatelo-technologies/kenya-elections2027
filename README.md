@@ -44,7 +44,7 @@ python -m app.cli simulate --stations 300               # full mock election nig
 uvicorn app.main:app --reload
 ```
 
-Open `/` (public dashboard), `/staff` (workbench), `/agent` (agent upload), `/docs` (API).
+Open `/` (public dashboard), `/admin` (workbench), `/agent` (agent upload), `/docs` (API).
 
 ## Real setup
 
@@ -83,7 +83,7 @@ from `KE_AGENT_KEYS`.
 
 4. App service -> **Settings -> Volumes** -> add a volume mounted at `/data`. Without it, form images are lost on every redeploy.
 5. **Settings -> Networking -> Generate Domain** (or add a custom domain, then a CNAME at your DNS provider).
-6. Open `/staff`, sign in as the bootstrap admin, and use the **Admin** tab to import the station register and candidates and to create staff users.
+6. Open `/admin`, sign in as the bootstrap admin, and use the **Admin** tab to import the station register and candidates and to create staff users.
 
 Keep the service at **one replica**: the live tally and the snapshot loop run in-process.
 
@@ -92,7 +92,7 @@ Keep the service at **one replica**: the live tally and the snapshot loop run in
 Three installable web apps (PWA) share this one deployment. Open each in Chrome or Safari and choose **Install app** / **Add to Home Screen**:
 
 - `/` public dashboard
-- `/staff` verification workbench (clerks, adjudicators, QA, admin)
+- `/admin` verification workbench (clerks, adjudicators, QA, admin)
 - `/agent` agent form upload (works offline, uploads when the network returns)
 
 Native iOS/Android apps are out of the MVP scope in the plan.
@@ -100,7 +100,7 @@ Native iOS/Android apps are out of the MVP scope in the plan.
 ## Candidates and the polling-station register
 
 - **Candidate names.** Until a list is loaded the results section shows four placeholder candidates. Load the gazetted list
-  from the `/staff` Admin tab, or `python -m app.cli import-candidates candidates.csv` (columns `name,party,ballot_order`).
+  from the `/admin` Admin tab, or `python -m app.cli import-candidates candidates.csv` (columns `name,party,ballot_order`).
   The list locks once the first form arrives.
 - **Register.** On first start with an empty database the app loads the IEBC **2017** register of voters per polling station
   (47 counties, 290 constituencies, 1,450 wards, 40,883 stations, plus the Diaspora and Prisons voting areas; names normalised

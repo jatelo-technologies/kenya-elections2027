@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import init_db
@@ -84,9 +84,14 @@ def dashboard():
     return FileResponse(WEB / "dashboard.html")
 
 
-@app.get("/staff", include_in_schema=False)
-def staff_app():
+@app.get("/admin", include_in_schema=False)
+def admin_app():
     return FileResponse(WEB / "workbench.html")
+
+
+@app.get("/staff", include_in_schema=False)
+def staff_redirect():
+    return RedirectResponse("/admin")
 
 
 @app.get("/agent", include_in_schema=False)
@@ -96,7 +101,7 @@ def agent_app():
 
 _APPS = {
     "public": {"name": "Kenya Elections 2027", "short_name": "Kenya Elections 2027", "start_url": "/", "scope": "/"},
-    "staff": {"name": "Kenya Elections 2027 Workbench", "short_name": "KE 2027 Staff", "start_url": "/staff", "scope": "/staff"},
+    "staff": {"name": "Kenya Elections 2027 Workbench", "short_name": "KE 2027 Staff", "start_url": "/admin", "scope": "/admin"},
     "agent": {"name": "Kenya Elections 2027 Upload", "short_name": "KE 2027 Upload", "start_url": "/agent", "scope": "/agent"},
 }
 

@@ -1,6 +1,6 @@
 // Network-first for pages and assets, cached copy when offline. API calls are never cached.
 const C = "ke-tally-v3";
-const SHELL = ["/", "/staff", "/agent", "/static/style.css", "/static/pwa.js"];
+const SHELL = ["/", "/admin", "/agent", "/static/style.css", "/static/pwa.js"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL).catch(() => {}))); });
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));

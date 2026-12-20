@@ -79,7 +79,7 @@ def test_installable_app_manifests_and_icons(client):
         for i in m["icons"]:
             assert client.get(i["src"]).status_code == 200
     assert client.get("/manifest/nope.webmanifest").status_code == 404
-    for page, name in (("/", "public"), ("/staff", "staff"), ("/agent", "agent")):
+    for page, name in (("/", "public"), ("/admin", "staff"), ("/agent", "agent")):
         assert f"/manifest/{name}.webmanifest" in client.get(page).text
 
 
@@ -108,3 +108,11 @@ def test_app_name_is_kenya_elections_2027(client):
     assert m["name"] == "Kenya Elections 2027" and m["short_name"] == "Kenya Elections 2027"
     assert "tally" not in client.get("/manifest/public.webmanifest").text.lower()
     assert "<b>Kenya Elections 2027</b>" in client.get("/").text
+
+
+def test_admin_url_serves_workbench_and_staff_redirects(client):
+    r = client.get("/admin")
+    assert r.status_code == 200 and "Workbench" in r.text
+    old = client.get("/staff", follow_redirects=False)
+    assert old.status_code in (302, 307) and old.headers["location"] == "/admin"
+    assert client.get("/manifest/staff.webmanifest").json()["start_url"] == "/admin"

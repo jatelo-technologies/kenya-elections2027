@@ -31,7 +31,6 @@
    <div class="mut" id="cdNote"></div></div>
   <div class="statrow" id="geoStats" aria-label="Kenya at a glance"></div>
  </div>
- <div class="mut src" id="geoSrc"></div>
 </section>
 
 
@@ -121,8 +120,6 @@ async function loadGeo(){
  const g=await sum.json();GEO=await cs.json();
  $("geoStats").innerHTML=[["Registered voters",g.registered_voters,g.registered_as_at?"IEBC, as at "+g.registered_as_at:"",1],["Polling stations",g.stations,"",0],["Constituencies",g.constituencies,"",0],["Counties",g.counties,"",0],["Wards",g.wards,"",0]]
   .map(([a,b,c,big])=>`<div${big?' class="big"':""}><b>${fmt(b)}</b><span>${a}</span>${c?`<em>${esc(c)}</em>`:""}</div>`).join("");
- const sp=g.special_areas.map(x=>x.name).join(" and ");
- $("geoSrc").textContent=(g.registry_source?"Source: "+g.registry_source+" ":"")+(sp?"Also includes "+sp+" voting areas, which vote for President only.":"");
  $("areaSrc").textContent=g.registered_as_at?"County totals are from the IEBC register as at "+g.registered_as_at+". Constituency, ward and station figures come from the 2017 station register until IEBC publishes the 2027 station list.":"";
  renderResults();brRender();
 }

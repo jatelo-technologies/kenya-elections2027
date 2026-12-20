@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: tally, POSTGRES_PASSWORD: tally, POSTGRES_DB: tally}
+    volumes: [pgdata:/var/lib/postgresql/data]
+  app:
+    build: .
+    env_file: .env
+    environment:
+      KE_DATABASE_URL: postgresql+psycopg://tally:tally@db:5432/tally
+    depends_on: [db]
+    ports: ["8000:8000"]
+    volumes: ["./data:/srv/data"]
+volumes:
+  pgdata:

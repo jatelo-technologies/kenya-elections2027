@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification workbench (staff)</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div class="row" style="justify-content:space-between"><h1>Verification workbench</h1><span id="who" class="mut"></span></div></header>
+<main>
+<div class="card" id="login"><b>Staff sign in</b><div class="row" style="margin-top:8px"><input id="u" placeholder="username"><input id="p" type="password" placeholder="password"><input id="t" placeholder="2FA code (if enabled)"><button id="in">Sign in</button></div><div class="mut" id="err"></div></div>
+<div id="app" hidden>
+ <div class="row" style="margin-bottom:12px"><button class="sec" data-tab="clerk">Entry</button><button class="sec" data-tab="adj">Adjudication</button><button class="sec" data-tab="qa">QA / flags</button><button class="sec" data-tab="aud">Audit</button></div>
+ <section id="clerk"><div class="split"><div><img class="form" id="img" alt="form"></div><div class="card"><b id="st">Loading…</b><div class="mut" id="hint"></div><form id="f"></form><div class="row"><button id="sub">Submit entry</button><span class="mut">Enter exactly what the form shows, even if it does not add up.</span></div><div id="msg" class="mut"></div></div></div></section>
+ <section id="adj" hidden><div id="dlist"></div><div id="ddetail"></div></section>
+ <section id="qa" hidden><div class="row"><button id="snap">Publish snapshot</button><button class="sec" id="rc">Recompute check</button></div><pre id="qout" class="mut"></pre><div id="flags"></div></section>
+ <section id="aud" hidden><button id="av">Verify audit chain and evidence</button> <button class="sec" id="dg">Publish daily digest</button><pre id="aout" class="mut"></pre></section>
+</div></main>
+<script>
+let T=localStorage.ke_tok||"",R="",B=[];const $=id=>document.getElementById(id);
+const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+T,...(o.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.status);return j};
+$("in").onclick=async()=>{try{const j=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:$("u").value,password:$("p").value,totp:$("t").value||null})});T=j.token;R=j.role;localStorage.ke_tok=T;localStorage.ke_role=R;start(j.username)}catch(e){$("err").textContent=e.message}};
+function start(n){$("login").hidden=true;$("app").hidden=false;$("who").textContent=n||"";R=R||localStorage.ke_role;api("/api/staff/ballot").then(b=>{B=b;next()})}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{["clerk","adj","qa","aud"].forEach(s=>$(s).hidden=s!=b.dataset.tab);if(b.dataset.tab=="adj")disputes();if(b.dataset.tab=="qa")flags()});
+let cur=null;
+function form(el,vals){el.innerHTML=B.map(c=>`<div class="row" style="margin:4px 0"><label style="width:55%">${c.name}</label><input type="number" min="0" data-k="${c.id}" value="${vals?vals.candidates[c.id]:""}"></div>`).join("")+
+ ["total_valid:Total valid","rejected:Rejected","total_cast:Total cast"].map(x=>{const[k,l]=x.split(":");return `<div class="row" style="margin:4px 0"><label style="width:55%">${l}</label><input type="number" min="0" data-f="${k}" value="${vals?vals[k]:""}"></div>`}).join("")+
+ `<label><input type="checkbox" data-s="signature_present" ${vals?"checked":""}> Signature present</label> <label><input type="checkbox" data-s="stamp_present" ${vals?"checked":""}> Stamp present</label>`}
+function read(el){const v={candidates:{}};el.querySelectorAll("[data-k]").forEach(i=>v.candidates[i.dataset.k]=parseInt(i.value));el.querySelectorAll("[data-f]").forEach(i=>v[i.dataset.f]=parseInt(i.value));const c={};el.querySelectorAll("[data-s]").forEach(i=>c[i.dataset.s]=i.checked);return[v,c]}
+async function next(){$("msg").textContent="";const j=await api("/api/staff/next");if(!j.evidence){$("st").textContent="No forms waiting for you.";$("img").removeAttribute("src");$("f").innerHTML="";$("sub").hidden=true;return}
+ cur=j.evidence;$("sub").hidden=false;$("st").textContent="Station "+cur.station_code;
+ const im=await fetch(cur.image_url,{headers:{Authorization:"Bearer "+T}});$("img").src=URL.createObjectURL(await im.blob());
+ $("hint").textContent=j.ocr_hint?`OCR suggestion (${Math.round(j.ocr_hint.confidence*100)}% confidence). Check it against the image; it is not an entry.`:"";form($("f"),null)}
+$("sub").onclick=async e=>{e.preventDefault();const[v,c]=read($("f"));try{await api("/api/staff/entries",{method:"POST",body:JSON.stringify({evidence_id:cur.id,values:v,checklist:c})});next()}catch(x){$("msg").textContent=x.message}};
+async function disputes(){const l=await api("/api/staff/disputes");$("ddetail").innerHTML="";$("dlist").innerHTML=l.length?l.map(d=>`<div><a href="#" data-d="${d.station_code}">${d.station_code}</a></div>`).join(""):"<div class='mut'>No disputes.</div>";
+ document.querySelectorAll("[data-d]").forEach(a=>a.onclick=async e=>{e.preventDefault();const d=await api("/api/staff/disputes/"+a.dataset.d);const im=await fetch(d.image_url,{headers:{Authorization:"Bearer "+T}});
+  $("ddetail").innerHTML=`<div class="split"><div><img class="form" src="${URL.createObjectURL(await im.blob())}"></div><div class="card"><b>${d.station_code}</b>${d.entries.map((e,i)=>`<div class="mut">Entry ${i+1}: ${JSON.stringify(e.values.candidates)} valid ${e.values.total_valid} rej ${e.values.rejected} cast ${e.values.total_cast}</div>`).join("")}<form id="af"></form><textarea id="why" placeholder="Required reason" style="width:100%"></textarea><button id="ab">Adjudicate</button><div class="mut" id="am"></div></div></div>`;
+  form($("af"),d.entries[0].values);$("ab").onclick=async()=>{const[v,c]=read($("af"));try{await api("/api/staff/adjudicate",{method:"POST",body:JSON.stringify({station_code:d.station_code,values:v,checklist:c,reason:$("why").value})});disputes()}catch(x){$("am").textContent=x.message}}})}
+async function flags(){const l=await api("/api/staff/flags");$("flags").innerHTML=l.map(f=>`<div class="card"><span class="tag">${f.type}</span> ${f.station_code}<div class="mut">${JSON.stringify(f.details)}</div><div class="row"><input data-r="${f.id}" placeholder="resolution reason"><button class="sec" data-id="${f.id}">Resolve</button></div></div>`).join("")||"<div class='mut'>No open flags.</div>";
+ document.querySelectorAll("[data-id]").forEach(b=>b.onclick=async()=>{try{await api(`/api/staff/flags/${b.dataset.id}/resolve`,{method:"POST",body:JSON.stringify({resolution:document.querySelector(`[data-r="${b.dataset.id}"]`).value})});flags()}catch(x){alert(x.message)}})}
+$("snap").onclick=async()=>$("qout").textContent=JSON.stringify(await api("/api/staff/snapshot",{method:"POST"}),null,1);
+$("rc").onclick=async()=>$("qout").textContent=JSON.stringify(await api("/api/staff/recompute-check",{method:"POST"}),null,1);
+$("av").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/verify"),null,1);
+$("dg").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/digest",{method:"POST"}),null,1);
+if(T){api("/api/staff/ballot").then(()=>start("")).catch(()=>{})}
+</script></body></html>

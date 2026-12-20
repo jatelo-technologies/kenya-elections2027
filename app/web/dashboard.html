@@ -1,0 +1,44 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verified polling-station tally (unofficial)</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><h1>Verified polling-station tally</h1></header>
+<div class="banner" id="label">UNOFFICIAL. Verified from polling-station result forms. This tool does not declare winners.</div>
+<main>
+<div class="card"><div class="row" style="justify-content:space-between"><b>Coverage</b><span class="mut" id="meta"></span></div>
+<div class="meter" id="meter" style="margin:10px 0"></div>
+<div class="legend"><span><i class="v"></i>Verified</span><span><i class="p"></i>Pending</span><span><i class="f"></i>Flagged</span><span><i class="m"></i>Missing</span></div>
+<div class="grid" style="margin-top:12px" id="cov"></div></div>
+<div class="card"><b>National (verified stations only)</b><div class="mut" id="natnote"></div><table id="nat"></table></div>
+<div class="card"><div class="row"><b>Drill-down</b>
+<select id="lvl"><option value="county">County</option><option value="constituency">Constituency</option><option value="ward">Ward</option></select></div>
+<table id="drill"></table></div>
+<div class="card"><b>Station search</b><div class="row" style="margin:8px 0"><input id="q" placeholder="code, name, ward or constituency"><button id="go">Search</button></div>
+<div id="res"></div><div id="stn"></div></div>
+<div class="card mut">Open data: <a href="/api/public/export.csv">CSV</a> · <a href="/api/public/export.json">JSON</a> · <a href="/api/public/snapshot">latest snapshot</a>. Anyone can recompute the tally from the station export.</div>
+</main>
+<script>
+const fmt=n=>n==null?"-":Number(n).toLocaleString();let S=null;
+async function load(){
+ const r=await fetch("/api/public/snapshot");if(!r.ok){document.getElementById("meta").textContent="No snapshot published yet";return}
+ S=await r.json();document.getElementById("label").textContent=S.label;
+ const c=S.coverage,t=c.total_stations||1;
+ document.getElementById("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
+ document.getElementById("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
+ document.getElementById("cov").innerHTML=[["Verified",c.verified],["Pending",c.pending],["Flagged",c.flagged],["Missing",c.missing],["Total",c.total_stations]].map(([a,b])=>`<div class="stat"><b>${fmt(b)}</b><span>${a}</span></div>`).join("");
+ document.getElementById("natnote").textContent=`${c.verified_pct}% of stations verified. Partial data is not a final result.`;
+ table("nat",S.tally.national);drill();
+}
+function rows(a){const tot=a.total_valid||1;return S.candidates.map(c=>{const v=a.candidates[c.id]||0;return `<tr><td>${c.name}<div class="mut">${c.party||""}</div></td><td class="n">${fmt(v)}</td><td class="n">${(100*v/tot).toFixed(2)}%</td><td style="width:30%"><div class="bar" style="width:${100*v/tot}%"></div></td></tr>`}).join("")}
+function table(id,a){document.getElementById(id).innerHTML=`<tr><th>Candidate</th><th class="n">Votes</th><th class="n">Share of valid</th><th></th></tr>${rows(a)}<tr><td><b>Total valid</b></td><td class="n">${fmt(a.total_valid)}</td><td></td><td></td></tr><tr><td>Rejected</td><td class="n">${fmt(a.rejected)}</td><td></td><td></td></tr><tr><td>Turnout (verified stations)</td><td class="n">${a.turnout_pct==null?"-":a.turnout_pct+"%"}</td><td></td><td></td></tr>`}
+function drill(){const l=document.getElementById("lvl").value,d=S.tally[l];
+ document.getElementById("drill").innerHTML=`<tr><th>${l}</th>${S.candidates.map(c=>`<th class="n">${c.name}</th>`).join("")}<th class="n">Valid</th><th class="n">Stations</th></tr>`+Object.entries(d).map(([k,a])=>`<tr><td>${k}</td>${S.candidates.map(c=>`<td class="n">${fmt(a.candidates[c.id]||0)}</td>`).join("")}<td class="n">${fmt(a.total_valid)}</td><td class="n">${fmt(a.stations_verified)}</td></tr>`).join("")}
+document.getElementById("lvl").onchange=()=>S&&drill();
+async function search(){const q=document.getElementById("q").value,r=await (await fetch("/api/public/stations?q="+encodeURIComponent(q))).json();
+ document.getElementById("res").innerHTML=r.map(s=>`<div><a href="#" data-c="${s.code}">${s.code}</a> ${s.name} <span class="mut">${s.ward}, ${s.constituency}</span></div>`).join("");
+ document.querySelectorAll("[data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();station(a.dataset.c)})}
+async function station(c){const s=await (await fetch("/api/public/stations/"+c)).json(),v=s.values;
+ document.getElementById("stn").innerHTML=`<hr><b>${s.station.code} ${s.station.name}</b> <span class="tag">${s.status}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>
+ <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${S?(S.candidates.find(x=>x.id==id)||{}).name:id}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${s.verified_at||""}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
+ <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
+document.getElementById("go").onclick=search;document.getElementById("q").onkeydown=e=>e.key=="Enter"&&search();
+load();setInterval(load,30000);
+</script></body></html>

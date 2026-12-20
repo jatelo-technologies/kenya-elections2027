@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest"><title>Agent form upload</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><h1>Upload a result form photo</h1></header><main>
+<div class="card"><div class="row"><input id="key" placeholder="Agent key"><span class="mut" id="net"></span></div>
+<div class="row" style="margin-top:10px"><input id="q" placeholder="Find your station"><button id="s">Search</button></div><div id="res"></div>
+<div class="row" style="margin-top:10px"><b id="chosen">No station selected</b></div>
+<div class="row" style="margin-top:10px"><input type="file" id="file" accept="image/*" capture="environment"><button id="up">Queue upload</button></div>
+<div class="mut" id="msg"></div><div class="mut">Photograph the whole form, flat and well lit. The photo is stored as evidence and checked by two clerks. Uploads wait here if there is no network.</div></div>
+<div class="card"><b>Queue</b><div id="qlist" class="mut"></div></div></main>
+<script>
+const $=id=>document.getElementById(id);let code="";
+const db=()=>new Promise((r,j)=>{const o=indexedDB.open("agentq",1);o.onupgradeneeded=()=>o.result.createObjectStore("q",{autoIncrement:true});o.onsuccess=()=>r(o.result);o.onerror=j});
+const all=async()=>{const d=await db();return new Promise(r=>{const t=d.transaction("q").objectStore("q"),out=[];t.openCursor().onsuccess=e=>{const c=e.target.result;if(c){out.push({k:c.key,v:c.value});c.continue()}else r(out)}})};
+const put=async v=>{const d=await db();d.transaction("q","readwrite").objectStore("q").add(v)};
+const del=async k=>{const d=await db();d.transaction("q","readwrite").objectStore("q").delete(k)};
+$("key").value=localStorage.ke_agent||"";$("key").onchange=()=>localStorage.ke_agent=$("key").value;
+$("s").onclick=async()=>{const r=await (await fetch("/api/agent/stations?q="+encodeURIComponent($("q").value))).json();$("res").innerHTML=r.map(s=>`<div><a href="#" data-c="${s.code}">${s.code}</a> ${s.name} <span class="mut">${s.ward}</span></div>`).join("");document.querySelectorAll("[data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();code=a.dataset.c;$("chosen").textContent="Station "+code})};
+$("up").onclick=async()=>{const f=$("file").files[0];if(!code||!f){$("msg").textContent="Select a station and a photo.";return}
+ let loc={};try{loc=await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>r({lat:p.coords.latitude.toFixed(2),lng:p.coords.longitude.toFixed(2)}),()=>r({}),{timeout:3000}))}catch{}
+ await put({code,file:f,captured_at:new Date().toISOString(),...loc});$("msg").textContent="Queued.";flush()};
+async function flush(){const items=await all();$("qlist").textContent=items.length?items.length+" waiting":"Empty";
+ for(const {k,v} of items){try{const fd=new FormData();fd.append("station_code",v.code);fd.append("captured_at",v.captured_at);fd.append("lat",v.lat||"");fd.append("lng",v.lng||"");fd.append("file",v.file);
+  const r=await fetch("/api/agent/upload",{method:"POST",headers:{"X-Agent-Key":$("key").value},body:fd});if(r.ok||r.status==400){await del(k)}else break}catch{break}}
+ const left=await all();$("qlist").textContent=left.length?left.length+" waiting":"Empty"}
+addEventListener("online",flush);setInterval(flush,15000);flush();$("net").textContent=navigator.onLine?"online":"offline";addEventListener("offline",()=>$("net").textContent="offline");addEventListener("online",()=>$("net").textContent="online");
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+</script></body></html>

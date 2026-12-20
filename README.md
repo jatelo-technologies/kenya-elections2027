@@ -1,0 +1,81 @@
+# Kenya 2027 polling-station results verification and tally
+
+An **unofficial** tool that collects the result recorded at each polling station, verifies it
+against the signed result form with two independent human entries, and tallies verified
+results upward (ward, constituency, county, national). It does not declare winners.
+
+Built from *Architecture and MVP scope, Draft v1 (December 20, 2026)*. Election date in the plan: August 10, 2027.
+
+## What is implemented (MVP scope, section 11)
+
+| Area | Where |
+|---|---|
+| Station registry import and hierarchy | `app/cli.py import-registry` |
+| Ingestion: portal poller, bulk import, agent PWA with offline queue | `app/services/portal.py`, `cli bulk-import`, `app/web/agent.html` |
+| Evidence store: SHA-256, perceptual-hash duplicates, write-once files | `app/services/evidence.py` |
+| OCR behind an interface (default: none), illegible queue | `app/services/ocr.py`, quality gate in `evidence.py` |
+| Double-blind entry, adjudication with required reason | `app/services/workflow.py`, `app/routers/staff.py` |
+| Validation rules (5.5) and flags | `app/services/validation.py` |
+| Tally engine: incremental rollup and from-scratch recompute check | `app/services/tally.py` |
+| Versioned static JSON snapshots, open CSV/JSON export | `tally.build_snapshot`, `/api/public/export.*` |
+| Public dashboard with coverage meter, drill-down, station page | `app/web/dashboard.html` |
+| Reconciliation: source vs source, station totals vs official aggregates (report only) | `app/services/reconcile.py` |
+| Hash-chained audit log and daily digest | `app/services/audit.py` |
+| Roles, per-user accounts, optional TOTP 2FA | `app/services/auth.py` |
+| Mock election night | `python -m app.cli simulate` |
+
+Out of scope, as in the plan: other races, automatic OCR acceptance, native apps, SMS/USSD,
+projections, public disputes. Section 15 (IEBC data partnership) is not implemented and nothing
+here touches IEBC's biometric register or KIEMS.
+
+## Quick start (local, SQLite)
+
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m pytest -q
+python -m app.cli simulate --stations 300               # full mock election night
+uvicorn app.main:app --reload
+```
+
+Open `/` (public dashboard), `/staff` (workbench), `/agent` (agent upload), `/docs` (API).
+
+## Real setup
+
+```bash
+cp .env.example .env            # set KE_SECRET_KEY and KE_AGENT_KEYS
+docker compose up --build
+python -m app.cli import-registry registry.csv          # gazetted IEBC register
+python -m app.cli import-candidates candidates.csv      # gazetted candidate list
+python -m app.cli create-user clerk1 '<password>' clerk --totp
+python -m app.cli create-user adj1 '<password>' adjudicator --totp
+python -m app.cli create-user qa1 '<password>' qa_lead --totp
+python -m app.cli bulk-import ./form-images             # files named <STATIONCODE>_*.png
+python -m app.cli snapshot                              # run every 15 to 30 s (cron or loop), upload data/snapshots/latest.json to the CDN
+python -m app.cli recompute-check                       # exits non-zero if live != rebuilt
+python -m app.cli verify-audit
+python -m app.cli digest                                # publish the daily digest
+```
+
+Roles: `clerk`, `adjudicator`, `qa_lead`, `admin`, `auditor`. Agents upload with an `X-Agent-Key`
+from `KE_AGENT_KEYS`.
+
+## Before this is used on a real election
+
+These are decisions and checks the plan itself lists. Code cannot settle them:
+
+1. Confirm 2027 form names and layouts once IEBC gazettes them (`settings.form_name`).
+2. Get written advice from an election-law lawyer on publishing unofficial results and the portal's terms. `poll-portal` is only a polite fetcher; its `parse_index` must be adapted to the real portal format and run only if the terms allow it.
+3. Replace the default `secret_key`, enable 2FA for all staff, run the security review and a penetration test.
+4. Put snapshots on a CDN with DDoS protection, use S3-compatible object storage with object lock instead of local files, and test restores.
+5. Register under the Data Protection Act, 2019 for clerk and agent accounts.
+6. The suite runs on SQLite. Run it against PostgreSQL and load-test for 5,000 concurrent users before relying on the Postgres path.
+
+## Layout
+
+```
+app/            FastAPI app, models, services, web pages
+tests/          pytest suite (workflow, API, simulation)
+docs/           architecture notes
+sample/         tiny example CSVs for the importers
+```

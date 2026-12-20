@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Candidate, EvidenceItem, Flag, PollingStation, StationResult
+from ..models import Candidate, CandidatePhoto, EvidenceItem, Flag, PollingStation, StationResult
 from ..services import evidence, tally
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -31,6 +31,20 @@ def candidates(db: Session = Depends(get_db)):
     """Presidential candidates in ballot order. Available before any results exist."""
     rows = db.scalars(select(Candidate).where(Candidate.race == settings.race).order_by(Candidate.ballot_order))
     return [{"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order} for c in rows]
+
+
+@router.get("/candidate-photos")
+def candidate_photos(db: Session = Depends(get_db)):
+    """Slots that have a portrait, with a version stamp for cache-busting."""
+    return {str(p.slot): int(p.updated_at.timestamp()) for p in db.scalars(select(CandidatePhoto))}
+
+
+@router.get("/candidates/photo/{slot}")
+def candidate_photo(slot: int, db: Session = Depends(get_db)):
+    p = db.get(CandidatePhoto, slot)
+    if not p:
+        raise HTTPException(404)
+    return Response(p.data, media_type=p.content_type, headers={"Cache-Control": "public, max-age=3600"})
 
 
 @router.get("/coverage")

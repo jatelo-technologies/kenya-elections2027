@@ -92,4 +92,4 @@ def test_snapshot_loop_helper_publishes(client):
 def test_public_candidate_list_and_no_top_banner(client):
     assert client.get("/api/public/candidates").json()[0]["ballot_order"] == 1
     page = client.get("/").text
-    assert 'class="banner"' not in page and 'id="candbtn"' in page
+    assert 'class="banner"' not in page and 'id="candidates"' in page

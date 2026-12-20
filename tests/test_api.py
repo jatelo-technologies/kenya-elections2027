@@ -109,32 +109,3 @@ def test_totp_login(client):
 def test_pages_serve(client):
     for p in ("/", "/staff", "/agent", "/healthz", "/sw.js"):
         assert client.get(p).status_code == 200
-
-
-def test_candidate_photo_upload_is_admin_only_and_served_publicly(client):
-    import io
-    from PIL import Image
-    from .conftest import login, png
-    files = {"file": ("p.png", png(1, (300, 400)), "image/png")}
-    assert client.post("/api/admin/candidates/photo/1", files=files).status_code == 401
-    assert client.post("/api/admin/candidates/photo/1", files=files, headers=login(client, "c1")).status_code == 403
-    admin = login(client, "superadmin")
-    assert client.post("/api/admin/candidates/photo/1", files=files, headers=admin).status_code == 200
-    assert client.post("/api/admin/candidates/photo/99", files=files, headers=admin).status_code == 400
-    bad = {"file": ("x.png", b"not an image", "image/png")}
-    assert client.post("/api/admin/candidates/photo/2", files=bad, headers=admin).status_code == 400
-    assert "1" in client.get("/api/public/candidate-photos").json()
-    r = client.get("/api/public/candidates/photo/1")
-    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg"
-    assert Image.open(io.BytesIO(r.content)).size == (480, 600)
-    assert client.delete("/api/admin/candidates/photo/1", headers=admin).status_code == 200
-    assert client.get("/api/public/candidates/photo/1").status_code == 404
-
-
-def test_replacing_candidate_list_clears_portraits(client):
-    from .conftest import login, png
-    admin = login(client, "superadmin")
-    client.post("/api/admin/candidates/photo/1", files={"file": ("p.png", png(2), "image/png")}, headers=admin)
-    csv_ = b"name,party,ballot_order\nA,PA,1\nB,PB,2\n"
-    assert client.post("/api/admin/candidates", files={"file": ("c.csv", csv_, "text/csv")}, headers=admin).status_code == 200
-    assert client.get("/api/public/candidate-photos").json() == {}

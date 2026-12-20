@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Candidate, CandidatePhoto, EvidenceItem, PollingStation, Role, User
+from ..models import Candidate, EvidenceItem, PollingStation, Role, User
 from ..services import audit, registry, tally
 from ..services.auth import create_user, require
 
@@ -94,7 +94,6 @@ async def import_candidates(file: UploadFile = File(...), db: Session = Depends(
         raise HTTPException(409, "forms already received; the candidate list is locked")
     rows = _rows(await file.read(), {"name", "ballot_order"})
     db.query(Candidate).filter(Candidate.race == settings.race).delete()
-    db.query(CandidatePhoto).delete()  # portraits were for the old list; never carry a face onto a new name
     for r in rows:
         db.add(Candidate(race=settings.race, name=r["name"].strip(), party=(r.get("party") or "").strip(),
                          ballot_order=int(r["ballot_order"])))
@@ -102,49 +101,6 @@ async def import_candidates(file: UploadFile = File(...), db: Session = Depends(
     db.commit()
     tally.live.reset()
     return {"imported": len(rows)}
-
-
-MAX_PHOTO = 8 * 1024 * 1024
-
-
-@router.post("/candidates/photo/{slot}")
-async def upload_candidate_photo(slot: int, file: UploadFile = File(...), db: Session = Depends(get_db),
-                                 me: User = Depends(admin)):
-    """Portrait for ballot slot `slot` (1-20). Re-encoded as a 480x600 JPEG so nothing odd is ever served."""
-    if not 1 <= slot <= 20:
-        raise HTTPException(400, "slot must be between 1 and 20")
-    raw = await file.read()
-    if len(raw) > MAX_PHOTO:
-        raise HTTPException(413, "photo must be under 8 MB")
-    from PIL import Image, ImageOps, UnidentifiedImageError
-    try:
-        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
-    except (UnidentifiedImageError, OSError, ValueError):
-        raise HTTPException(400, "that file is not a readable image (use JPG, PNG or WebP)")
-    img = ImageOps.fit(img, (480, 600), method=Image.LANCZOS, centering=(0.5, 0.35))
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=88, optimize=True)
-    row = db.get(CandidatePhoto, slot)
-    if row:
-        row.data, row.content_type = buf.getvalue(), "image/jpeg"
-        from ..models import utcnow
-        row.updated_at = utcnow()
-    else:
-        db.add(CandidatePhoto(slot=slot, data=buf.getvalue(), content_type="image/jpeg"))
-    audit.log(db, me.username, "candidate.photo_set", str(slot), {"bytes": len(buf.getvalue())})
-    db.commit()
-    return {"slot": slot, "ok": True}
-
-
-@router.delete("/candidates/photo/{slot}")
-def delete_candidate_photo(slot: int, db: Session = Depends(get_db), me: User = Depends(admin)):
-    row = db.get(CandidatePhoto, slot)
-    if not row:
-        raise HTTPException(404)
-    db.delete(row)
-    audit.log(db, me.username, "candidate.photo_removed", str(slot))
-    db.commit()
-    return {"ok": True}
 
 
 @router.get("/status")

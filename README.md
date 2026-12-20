@@ -126,19 +126,3 @@ tests/          pytest suite (workflow, API, simulation)
 docs/           architecture notes
 sample/         tiny example CSVs for the importers
 ```
-
-## Current IEBC figures and candidate photos
-
-- **Headline numbers** (registered voters, polling stations, constituencies, counties) come from the IEBC interim
-  register as at 8 December 2026: 25,442,749 voters (IEBC national total), 46,096 polling stations, 290
-  constituencies, 47 counties. County rows live in `app/reference/iebc_counties_2026.csv`; replace that file when
-  IEBC publishes a newer register. IEBC's 47 county figures add up to 25,425,975, which is 16,774 below its
-  national total (the release does not explain the gap), so the page headlines the national total and the county
-  table shows the county figures.
-- Constituency, ward and station detail still comes from the 2017 station register until the 2027 station list
-  is imported (`python -m app.cli import-registry <csv> --replace`). The page labels those columns "(2017)".
-- **Candidate photos:** on the landing page choose *Manage photos*, sign in as an administrator, then upload per
-  candidate (JPG, PNG or WebP up to 8 MB; stored as a 480x600 JPEG). Photos are keyed to ballot position, so they
-  can be added before the gazetted list is loaded. They are cleared whenever the candidate list is imported, so
-  upload them after the final list is loaded. API: `POST/DELETE /api/admin/candidates/photo/{slot}` (admin only),
-  `GET /api/public/candidates/photo/{slot}`.

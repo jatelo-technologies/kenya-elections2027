@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import Flag, PollingStation as PS, StationResult
-from ..services import reference2026 as ref2026, registry
+from ..services import registry
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
@@ -45,16 +45,9 @@ def _county_rows(db: Session) -> list[dict]:
     for county, constituency, ward in db.execute(select(PS.county, PS.constituency, PS.ward).distinct()):
         wards.setdefault(county, set()).add((constituency, ward))
     special = _special()
-    cur = ref2026.counties()
-    rows = []
-    for c, code, n, v in base:
-        r = {"name": c, "code": code[:3], "constituencies": len(cons.get(c, ())), "wards": len(wards.get(c, ())),
+    rows = [{"name": c, "code": code[:3], "constituencies": len(cons.get(c, ())), "wards": len(wards.get(c, ())),
              "stations": n, "registered_voters": int(v or 0), "special": c.lower() in special}
-        o = cur.get(ref2026.key(c))
-        if o and not r["special"]:  # current IEBC figures replace the 2017 county totals
-            r.update(registered_voters=o["registered_voters"], constituencies=o["constituencies"],
-                     stations=o["stations"], as_at=ref2026.AS_AT)
-        rows.append(r)
+            for c, code, n, v in base]
     return sorted(rows, key=lambda r: r["code"])
 
 
@@ -62,17 +55,14 @@ def _county_rows(db: Session) -> list[dict]:
 def geo_summary(db: Session = Depends(get_db)):
     rows = _county_rows(db)
     main = [r for r in rows if not r["special"]]
-    current = bool(ref2026.counties()) and all("as_at" in r for r in main) and len(main) == 47
-    voters = ref2026.NATIONAL_REGISTERED if current else sum(r["registered_voters"] for r in rows)
     return {
         "counties": len(main),
         "constituencies": sum(r["constituencies"] for r in main),
         "wards": sum(r["wards"] for r in main),
-        "stations": sum(r["stations"] for r in (main if current else rows)),
-        "registered_voters": voters,
-        "registered_as_at": ref2026.AS_AT if current else None,
+        "stations": sum(r["stations"] for r in rows),
+        "registered_voters": sum(r["registered_voters"] for r in rows),
         "special_areas": [r for r in rows if r["special"]],
-        "registry_source": ref2026.SOURCE if current else registry.get_source(db),
+        "registry_source": registry.get_source(db),
     }
 
 

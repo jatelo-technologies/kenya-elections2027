@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 from sqlalchemy import (
     JSON,
     Boolean,
-    LargeBinary,
     DateTime,
     Float,
     ForeignKey,
@@ -71,17 +70,6 @@ class Candidate(Base):
     party: Mapped[str] = mapped_column(String(120), default="")
     ballot_order: Mapped[int] = mapped_column(Integer)
     __table_args__ = (UniqueConstraint("race", "ballot_order"),)
-
-
-class CandidatePhoto(Base):
-    """Portrait for a ballot slot (1 = first name on the ballot). Keyed by slot so a photo can be
-    added before the gazetted candidate list is loaded. Cleared whenever the candidate list is replaced."""
-
-    __tablename__ = "candidate_photo"
-    slot: Mapped[int] = mapped_column(Integer, primary_key=True)
-    content_type: Mapped[str] = mapped_column(String(40), default="image/jpeg")
-    data: Mapped[bytes] = mapped_column(LargeBinary)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class User(Base):

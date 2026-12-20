@@ -1,49 +1,262 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Verified polling-station tally (unofficial)</title><link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>Kenya 2027 election: verified polling-station tally</title><link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><div class="row" style="justify-content:space-between"><h1>Verified polling-station tally</h1><button class="sec" id="candbtn">Presidential candidates</button></div></header>
 <main>
+<nav class="jump" aria-label="Sections"><a href="#countdown">Countdown</a><a href="#results">Presidential results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a><a href="#data">Open data</a></nav>
 <div class="card" id="candcard" hidden><div class="row" style="justify-content:space-between"><b>Presidential candidates</b><a href="#" id="candclose">Close</a></div><div id="candlist" class="mut">Loading…</div></div>
+
+<section class="card hero" id="countdown" aria-labelledby="cdTitle">
+ <div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="eyebrow" id="cdEyebrow">Countdown</div><h2 id="cdTitle">Kenya General Election 2027</h2><div class="mut" id="cdDate"></div></div><button class="sec" id="ics" type="button">Add to calendar</button></div>
+ <div class="cd" role="timer" aria-live="off"><div><b id="cdD">--</b><span>Days</span></div><div><b id="cdH">--</b><span>Hours</span></div><div><b id="cdM">--</b><span>Minutes</span></div><div><b id="cdS">--</b><span>Seconds</span></div></div>
+ <div class="mut" id="cdNote"></div>
+ <div class="statrow" id="geoStats"></div>
+ <div class="mut" id="geoSrc" style="margin-top:8px"></div>
+</section>
+
+<section class="card" id="results" aria-labelledby="resTitle">
+ <div class="row" style="justify-content:space-between"><h2 id="resTitle">Presidential election results</h2><span class="badge" title="Counted only from polling-station result forms that have been double-checked">Verified · Unofficial</span></div>
+ <div class="mut" id="resMeta" style="margin:4px 0 8px">Loading…</div>
+ <div class="meter" id="resMeter" aria-hidden="true"></div>
+ <div class="note" id="resNote" hidden></div>
+ <div id="resCands" style="margin-top:6px"></div>
+ <div class="statrow" id="resSum"></div>
+ <h3 style="margin-top:16px">Constitutional thresholds (Article 138(4))</h3>
+ <div class="mut" id="thrNote"></div>
+ <div class="scroll"><table id="thr"></table></div>
+ <h3 style="margin-top:16px">Results by county</h3>
+ <div class="mut">Colour shows the candidate with the most verified votes in each county. Select a county to open it below.</div>
+ <div class="legend" id="tileKey" style="margin-top:6px"></div>
+ <div class="tiles" id="tiles"></div>
+ <div class="mut" id="tilesSp" style="margin-top:10px"></div>
+ <div class="tiles" id="tilesSpecial"></div>
+</section>
+
 <div class="card"><div class="row" style="justify-content:space-between"><b>Coverage</b><span class="mut" id="meta"></span></div>
 <div class="meter" id="meter" style="margin:10px 0"></div>
 <div class="legend"><span><i class="v"></i>Verified</span><span><i class="p"></i>Pending</span><span><i class="f"></i>Flagged</span><span><i class="m"></i>Missing</span></div>
 <div class="grid" style="margin-top:12px" id="cov"></div></div>
-<div class="card"><b>National (verified stations only)</b><div class="mut" id="natnote"></div><table id="nat"></table></div>
+<div class="card"><b>National (verified stations only)</b><div class="mut" id="natnote"></div><div class="scroll"><table id="nat"></table></div></div>
 <div class="card"><div class="row"><b>Drill-down</b>
-<select id="lvl"><option value="county">County</option><option value="constituency">Constituency</option><option value="ward">Ward</option></select></div>
-<table id="drill"></table></div>
-<div class="card"><b>Station search</b><div class="row" style="margin:8px 0"><input id="q" placeholder="code, name, ward or constituency"><button id="go">Search</button></div>
+<select id="lvl" aria-label="Drill-down level"><option value="county">County</option><option value="constituency">Constituency</option><option value="ward">Ward</option></select></div>
+<div class="scroll"><table id="drill"></table></div></div>
+
+<section class="card" id="areas" aria-labelledby="arTitle">
+ <h2 id="arTitle">Counties, constituencies, wards and polling stations</h2>
+ <div class="crumbs" id="crumbs"></div>
+ <div class="row" style="margin:6px 0"><input id="brq" placeholder="Filter this list" aria-label="Filter this list" style="min-width:220px"><span class="mut" id="brinfo"></span></div>
+ <div class="scroll"><table class="clk" id="brtable"></table></div>
+ <div class="pager" id="brpager" hidden><button class="sec" id="brprev" type="button">Previous</button><span class="mut" id="brpos"></span><button class="sec" id="brnext" type="button">Next</button></div>
+ <div id="bstn"></div>
+</section>
+
+<div class="card" id="search"><b>Station search</b><div class="row" style="margin:8px 0"><input id="q" placeholder="code, name, ward or constituency" aria-label="Search polling stations"><button id="go">Search</button></div>
 <div id="res"></div><div id="stn"></div></div>
 <div class="mut" id="label" style="padding:4px 2px 12px">Verified from polling-station result forms.</div>
-<div class="card mut">Open data: <a href="/api/public/export.csv">CSV</a> · <a href="/api/public/export.json">JSON</a> · <a href="/api/public/snapshot">latest snapshot</a>. Anyone can recompute the tally from the station export.</div>
+<div class="card mut" id="data">Open data: <a href="/api/public/export.csv">CSV</a> · <a href="/api/public/export.json">JSON</a> · <a href="/api/public/snapshot">latest snapshot</a>. Anyone can recompute the tally from the station export.</div>
 </main>
 <script>
-const fmt=n=>n==null?"-":Number(n).toLocaleString();let S=null;
-async function load(){
- const r=await fetch("/api/public/snapshot");if(!r.ok){document.getElementById("meta").textContent="No snapshot published yet";return}
- S=await r.json();document.getElementById("label").textContent=S.label;
- const c=S.coverage,t=c.total_stations||1;
- document.getElementById("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
- document.getElementById("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
- document.getElementById("cov").innerHTML=[["Verified",c.verified],["Pending",c.pending],["Flagged",c.flagged],["Missing",c.missing],["Total",c.total_stations]].map(([a,b])=>`<div class="stat"><b>${fmt(b)}</b><span>${a}</span></div>`).join("");
- document.getElementById("natnote").textContent=`${c.verified_pct}% of stations verified. Partial data is not a final result.`;
- table("nat",S.tally.national);drill();
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?"-":Number(n).toLocaleString();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=i=>`var(--c${i%8})`;
+const EAT="Africa/Nairobi";
+let S=null,CFG=null,GEO=[],CANDS=[],skew=0;
+
+/* ---------- candidates (real list when loaded, placeholders until then) ---------- */
+function cands(){
+ const real=S&&S.candidates&&S.candidates.length?S.candidates:CANDS;
+ if(real.length)return real.map((c,i)=>({id:String(c.id),name:c.name,party:c.party||"",i,ph:false}));
+ return [1,2,3,4].map((n,i)=>({id:"ph"+n,name:"Presidential Candidate "+n,party:"Party / coalition to be confirmed",i,ph:true}));
 }
-function rows(a){const tot=a.total_valid||1;return S.candidates.map(c=>{const v=a.candidates[c.id]||0;return `<tr><td>${c.name}<div class="mut">${c.party||""}</div></td><td class="n">${fmt(v)}</td><td class="n">${(100*v/tot).toFixed(2)}%</td><td style="width:30%"><div class="bar" style="width:${100*v/tot}%"></div></td></tr>`}).join("")}
-function table(id,a){document.getElementById(id).innerHTML=`<tr><th>Candidate</th><th class="n">Votes</th><th class="n">Share of valid</th><th></th></tr>${rows(a)}<tr><td><b>Total valid</b></td><td class="n">${fmt(a.total_valid)}</td><td></td><td></td></tr><tr><td>Rejected</td><td class="n">${fmt(a.rejected)}</td><td></td><td></td></tr><tr><td>Turnout (verified stations)</td><td class="n">${a.turnout_pct==null?"-":a.turnout_pct+"%"}</td><td></td><td></td></tr>`}
-function drill(){const l=document.getElementById("lvl").value,d=S.tally[l];
- document.getElementById("drill").innerHTML=`<tr><th>${l}</th>${S.candidates.map(c=>`<th class="n">${c.name}</th>`).join("")}<th class="n">Valid</th><th class="n">Stations</th></tr>`+Object.entries(d).map(([k,a])=>`<tr><td>${k}</td>${S.candidates.map(c=>`<td class="n">${fmt(a.candidates[c.id]||0)}</td>`).join("")}<td class="n">${fmt(a.total_valid)}</td><td class="n">${fmt(a.stations_verified)}</td></tr>`).join("")}
-document.getElementById("lvl").onchange=()=>S&&drill();
-async function search(){const q=document.getElementById("q").value,r=await (await fetch("/api/public/stations?q="+encodeURIComponent(q))).json();
- document.getElementById("res").innerHTML=r.map(s=>`<div><a href="#" data-c="${s.code}">${s.code}</a> ${s.name} <span class="mut">${s.ward}, ${s.constituency}</span></div>`).join("");
- document.querySelectorAll("[data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();station(a.dataset.c)})}
-async function station(c){const s=await (await fetch("/api/public/stations/"+c)).json(),v=s.values;
- document.getElementById("stn").innerHTML=`<hr><b>${s.station.code} ${s.station.name}</b> <span class="tag">${s.status}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>
- <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${S?(S.candidates.find(x=>x.id==id)||{}).name:id}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${s.verified_at||""}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
+const cname=id=>{const c=cands().find(x=>x.id==id);return c?c.name:id};
+
+/* ---------- countdown ---------- */
+const now=()=>Date.now()+skew;
+function when(iso,opt){return new Date(iso).toLocaleString("en-KE",{timeZone:EAT,...opt})}
+function tick(){
+ if(!CFG)return;
+ const open=Date.parse(CFG.election_opens_at),close=Date.parse(CFG.election_closes_at),t=now();
+ let target=open,eyebrow="Countdown to polls opening",note="";
+ if(t>=open&&t<close){target=close;eyebrow="Voting is under way";note="Polls close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT. Counting begins at the polling stations as soon as they close."}
+ else if(t>=close){target=t;eyebrow="Polls have closed";note="Results appear below as each polling-station form is verified."}
+ else note="Polls open at "+when(open,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT and close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT.";
+ let s=Math.max(0,Math.floor((target-t)/1000));
+ const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
+ const p=n=>String(n).padStart(2,"0");
+ $("cdD").textContent=d;$("cdH").textContent=p(h);$("cdM").textContent=p(m);$("cdS").textContent=p(s);
+ $("cdEyebrow").textContent=eyebrow;$("cdNote").textContent=note;
+}
+function icsDownload(){
+ const z=iso=>new Date(iso).toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+ const body=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Kenya Election Tally//EN","BEGIN:VEVENT","UID:ke-election-2027@tally","DTSTAMP:"+z(new Date().toISOString()),
+  "DTSTART:"+z(CFG.election_opens_at),"DTEND:"+z(CFG.election_closes_at),"SUMMARY:"+CFG.election_name,"DESCRIPTION:Polling day. Verified results: "+location.origin,"END:VEVENT","END:VCALENDAR"].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([body],{type:"text/calendar"}));a.download="kenya-election-2027.ics";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$("ics").onclick=()=>CFG&&icsDownload();
+async function loadConfig(){
+ let c;try{c=await (await fetch("/api/public/config")).json()}catch(e){}
+ CFG=Object.assign({election_name:"Kenya General Election 2027",election_opens_at:"2027-08-10T06:00:00+03:00",election_closes_at:"2027-08-10T17:00:00+03:00"},c||{});
+ if(c&&c.server_time)skew=Date.parse(c.server_time)-Date.now();
+ $("cdTitle").textContent=CFG.election_name;
+ $("cdDate").textContent=when(CFG.election_opens_at,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ if(c&&c.label)$("label").textContent=c.label;
+ tick();setInterval(tick,1000);
+}
+
+/* ---------- geography (static register) ---------- */
+async function loadGeo(){
+ const [sum,cs]=await Promise.all([fetch("/api/public/geo/summary"),fetch("/api/public/geo/counties")]);
+ if(!sum.ok||!cs.ok)return;
+ const g=await sum.json();GEO=await cs.json();
+ $("geoStats").innerHTML=[["Counties",g.counties],["Constituencies",g.constituencies],["Wards",g.wards],["Polling stations",g.stations],["Registered voters",g.registered_voters]]
+  .map(([a,b])=>`<div><b>${fmt(b)}</b><span>${a}</span></div>`).join("");
+ const sp=g.special_areas.map(x=>x.name).join(" and ");
+ $("geoSrc").textContent=(g.registry_source?"Register: "+g.registry_source+". ":"")+(sp?"Also includes "+sp+" voting areas, which vote for President only.":"");
+ renderResults();brRender();
+}
+
+/* ---------- presidential results ---------- */
+function leader(a){let best=null,bv=0;for(const c of cands()){const v=(a.candidates||{})[c.id]||0;if(v>bv){bv=v;best=c}}return best}
+function renderResults(){
+ const cs=cands(),c=S?S.coverage:null,nat=S?S.tally.national:null;
+ const total=c?c.total_stations:GEO.reduce((a,g)=>a+g.stations,0),ver=c?c.verified:0,pct=total?(100*ver/total):0;
+ $("resMeta").textContent=S?`${fmt(S.stations_included)} of ${fmt(total)} polling stations verified (${pct.toFixed(2)}%) · updated ${new Date(S.generated_at).toLocaleString()}`:"No results published yet";
+ $("resMeter").innerHTML=c?[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/(c.total_stations||1)}%"></i>`).join(""):"";
+ const ph=cs.some(x=>x.ph),none=!S||!S.stations_included;
+ const msgs=[];
+ if(ph)msgs.push("Candidate names are placeholders and will be replaced when the IEBC-gazetted list is loaded.");
+ if(none)msgs.push("Counting has not started. Results will appear here as polling-station forms are verified.");
+ else msgs.push("Partial data is not a final result. Figures cover verified polling stations only.");
+ $("resNote").hidden=false;$("resNote").innerHTML=msgs.map(esc).join("<br>");
+ const votes=x=>nat?((nat.candidates||{})[x.id]||0):0,tv=nat?nat.total_valid:0;
+ const order=none?cs.slice():cs.slice().sort((a,b)=>votes(b)-votes(a)||a.i-b.i);
+ const lead=!none?leader(nat):null;
+ $("resCands").innerHTML=order.map(x=>{const v=votes(x),p=tv?100*v/tv:0;
+  return `<div class="cand${x.ph?" ph":""}"><span class="sw" style="background:${col(x.i)}"></span><div><span class="nm">${esc(x.name)}</span>${x.ph?' <span class="tag ph">Placeholder</span>':""}${lead&&lead.id==x.id?' <span class="tag lead">Most votes so far</span>':""}<div class="mut">${esc(x.party)}</div></div>
+  <div class="vt"><b>${none?"—":fmt(v)}</b><div class="mut">${none?"—":p.toFixed(2)+"%"}</div></div><div class="track"><i style="width:${p}%;background:${col(x.i)}"></i></div></div>`}).join("");
+ $("resSum").innerHTML=[["Total valid",nat&&!none?fmt(nat.total_valid):"—"],["Rejected",nat&&!none?fmt(nat.rejected):"—"],["Total cast",nat&&!none?fmt(nat.total_cast):"—"],["Turnout (verified stations)",nat&&nat.turnout_pct!=null?nat.turnout_pct+"%":"—"],["Registered (verified stations)",nat&&!none?fmt(nat.registered):"—"]]
+  .map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("");
+ renderThresholds(cs,nat,none);renderTiles(cs,none);
+}
+function renderThresholds(cs,nat,none){
+ const main=GEO.filter(g=>!g.special),need=Math.floor(main.length/2)+1;
+ $("thrNote").textContent=`A presidential candidate needs more than half of all valid votes and at least 25% of the votes in more than half of the counties (${need} of ${main.length || 47}). Shown for verified stations so far; this is a progress tracker, not a declaration.`;
+ const cty=S?S.tally.county:{};
+ const rep=main.filter(g=>cty[g.name]&&cty[g.name].total_valid>0).length;
+ $("thr").innerHTML=`<tr><th>Candidate</th><th class="n">Share of valid votes</th><th>More than 50%</th><th class="n">Counties with 25%+</th><th>${need}+ counties</th></tr>`+
+  cs.map(x=>{const v=nat?((nat.candidates||{})[x.id]||0):0,p=nat&&nat.total_valid?100*v/nat.total_valid:0;
+   const n25=main.filter(g=>{const a=cty[g.name];return a&&a.total_valid>0&&(a.candidates[x.id]||0)/a.total_valid>=0.25}).length;
+   const m1=!none&&p>50,m2=!none&&n25>=need,cell=(m)=>none?'<span class="no">—</span>':m?'<span class="ok">✓ met</span>':'<span class="no">not met</span>';
+   return `<tr><td><span class="sw" style="background:${col(x.i)}"></span> ${esc(x.name)}</td><td class="n">${none?"—":p.toFixed(2)+"%"}</td><td>${cell(m1)}</td><td class="n">${none?"—":n25}</td><td>${cell(m2)}</td></tr>`}).join("")+
+  `<tr><td class="mut" colspan="5">${rep} of ${main.length||47} counties have verified results so far.</td></tr>`;
+}
+function tileHtml(g,cs,none){
+ const a=S?S.tally.county[g.name]:null,l=a&&a.total_valid>0?leader(a):null,v=a?a.stations_verified:0;
+ const color=l?col(l.i):"var(--ph)";
+ return `<button class="tile" type="button" data-county="${esc(g.name)}" style="border-left-color:${color}" title="${esc(g.name)}: ${l?esc(l.name)+" has the most verified votes":"no verified results yet"} (${v} of ${g.stations} stations)"><b>${esc(g.name)}</b><span>${l?esc(l.name):"Awaiting results"}</span><br><span>${fmt(v)}/${fmt(g.stations)} stations</span></button>`;
+}
+function renderTiles(cs,none){
+ $("tileKey").innerHTML=cs.map(x=>`<span><i style="background:${col(x.i)}"></i>${esc(x.name)}</span>`).join("")+`<span><i style="background:var(--ph)"></i>No verified results yet</span>`;
+ const main=GEO.filter(g=>!g.special),sp=GEO.filter(g=>g.special);
+ $("tiles").innerHTML=main.map(g=>tileHtml(g,cs,none)).join("");
+ $("tilesSp").textContent=sp.length?"Special voting areas (President only)":"";
+ $("tilesSpecial").innerHTML=sp.map(g=>tileHtml(g,cs,none)).join("");
+ document.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{brCounty(b.dataset.county);$("areas").scrollIntoView()});
+}
+
+/* ---------- existing coverage / national / drill-down ---------- */
+async function load(){
+ const r=await fetch("/api/public/snapshot");
+ if(!r.ok){S=null;$("meta").textContent="No snapshot published yet";renderResults();brRender();return}
+ S=await r.json();$("label").textContent=S.label;
+ const c=S.coverage,t=c.total_stations||1;
+ $("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
+ $("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
+ $("cov").innerHTML=[["Verified",c.verified],["Pending",c.pending],["Flagged",c.flagged],["Missing",c.missing],["Total",c.total_stations]].map(([a,b])=>`<div class="stat"><b>${fmt(b)}</b><span>${a}</span></div>`).join("");
+ $("natnote").textContent=`${c.verified_pct}% of stations verified. Partial data is not a final result.`;
+ table("nat",S.tally.national);drill();renderResults();brRender();
+}
+function rows(a){const tot=a.total_valid||1;return S.candidates.map(c=>{const v=a.candidates[c.id]||0;return `<tr><td>${esc(c.name)}<div class="mut">${esc(c.party||"")}</div></td><td class="n">${fmt(v)}</td><td class="n">${(100*v/tot).toFixed(2)}%</td><td style="width:30%"><div class="bar" style="width:${100*v/tot}%"></div></td></tr>`}).join("")}
+function table(id,a){$(id).innerHTML=`<tr><th>Candidate</th><th class="n">Votes</th><th class="n">Share of valid</th><th></th></tr>${rows(a)}<tr><td><b>Total valid</b></td><td class="n">${fmt(a.total_valid)}</td><td></td><td></td></tr><tr><td>Rejected</td><td class="n">${fmt(a.rejected)}</td><td></td><td></td></tr><tr><td>Turnout (verified stations)</td><td class="n">${a.turnout_pct==null?"-":a.turnout_pct+"%"}</td><td></td><td></td></tr>`}
+function drill(){const l=$("lvl").value,d=S.tally[l];
+ $("drill").innerHTML=`<tr><th>${l}</th>${S.candidates.map(c=>`<th class="n">${esc(c.name)}</th>`).join("")}<th class="n">Valid</th><th class="n">Stations</th></tr>`+Object.entries(d).map(([k,a])=>`<tr><td>${esc(k)}</td>${S.candidates.map(c=>`<td class="n">${fmt(a.candidates[c.id]||0)}</td>`).join("")}<td class="n">${fmt(a.total_valid)}</td><td class="n">${fmt(a.stations_verified)}</td></tr>`).join("")}
+$("lvl").onchange=()=>S&&drill();
+
+/* ---------- counties -> constituencies -> wards -> polling stations ---------- */
+const BR={level:"county",county:"",constituency:"",ward:"",rows:[],off:0,total:0,f:""};
+const PAGE=50;
+function areaStat(level,name){
+ if(!S)return null;
+ const key=level=="ward"?`${name} (${BR.constituency})`:name;
+ return S.tally[level]&&S.tally[level][key]||null;
+}
+async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
+async function brCounty(name){BR.level="constituency";BR.county=name;BR.constituency=BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/constituencies?county="+encodeURIComponent(name));brRender()}
+async function brConst(name){BR.level="ward";BR.constituency=name;BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/wards?constituency="+encodeURIComponent(name)+"&county="+encodeURIComponent(BR.county));brRender()}
+async function brWard(name){BR.level="station";BR.ward=name;BR.f="";$("brq").value="";BR.off=0;await brStations()}
+async function brStations(){
+ const u=`/api/public/geo/stations?county=${encodeURIComponent(BR.county)}&constituency=${encodeURIComponent(BR.constituency)}&ward=${encodeURIComponent(BR.ward)}&q=${encodeURIComponent(BR.f)}&limit=${PAGE}&offset=${BR.off}`;
+ const d=await getJSON(u);BR.rows=d.items;BR.total=d.total;brRender();
+}
+function brHome(){BR.level="county";BR.county=BR.constituency=BR.ward="";BR.f="";$("brq").value="";BR.rows=GEO;brRender()}
+function crumbs(){
+ const p=[`<a href="#" data-l="home">Kenya</a>`];
+ if(BR.county)p.push(BR.level=="constituency"?`<b>${esc(BR.county)}</b>`:`<a href="#" data-l="county">${esc(BR.county)}</a>`);
+ if(BR.constituency)p.push(BR.level=="ward"?`<b>${esc(BR.constituency)}</b>`:`<a href="#" data-l="const">${esc(BR.constituency)}</a>`);
+ if(BR.ward)p.push(`<b>${esc(BR.ward)}</b>`);
+ if(!BR.county)p[0]="<b>Kenya</b>";
+ $("crumbs").innerHTML=p.join(" <i>›</i> ");
+ $("crumbs").querySelectorAll("a").forEach(a=>a.onclick=e=>{e.preventDefault();const l=a.dataset.l;if(l=="home")brHome();else if(l=="county")brCounty(BR.county);else brConst(BR.constituency)});
+}
+function brRender(){
+ crumbs();const lv=BR.level,rowsAll=lv=="county"?GEO:BR.rows;
+ if(lv=="county"&&!BR.rows.length)BR.rows=GEO;
+ $("brpager").hidden=lv!="station";
+ const f=BR.f.toLowerCase();
+ if(lv=="station"){
+  $("brtable").innerHTML=`<thead><tr><th>Station</th><th>Code</th><th class="n">Registered voters</th><th>Status</th></tr></thead><tbody>`+
+   BR.rows.map(s=>`<tr class="go" data-c="${esc(s.code)}"><td>${esc(s.name)}</td><td class="mut">${esc(s.code)}</td><td class="n">${fmt(s.registered_voters)}</td><td><span class="tag s-${esc(s.status)}">${esc(s.status)}</span></td></tr>`).join("")+"</tbody>";
+  const a=BR.total?BR.off+1:0,b=Math.min(BR.off+PAGE,BR.total);
+  $("brpos").textContent=`${fmt(a)}–${fmt(b)} of ${fmt(BR.total)}`;$("brprev").disabled=BR.off<=0;$("brnext").disabled=BR.off+PAGE>=BR.total;
+  $("brinfo").textContent="Select a station to see its verified result and form image.";
+  $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{station(tr.dataset.c,"bstn");$("bstn").scrollIntoView({block:"nearest"})});
+  return;
+ }
+ $("bstn").innerHTML="";
+ const list=(lv=="county"?GEO:BR.rows).filter(x=>!f||x.name.toLowerCase().includes(f));
+ const head={county:["County","Constituencies","Wards","Stations","Registered voters"],constituency:["Constituency","Wards","Stations","Registered voters"],ward:["Ward","Stations","Registered voters"]}[lv];
+ const cell=x=>lv=="county"?[x.constituencies,x.wards,x.stations,x.registered_voters]:lv=="constituency"?[x.wards,x.stations,x.registered_voters]:[x.stations,x.registered_voters];
+ $("brtable").innerHTML=`<thead><tr>${head.map((h,i)=>`<th${i?' class="n"':""}>${h}</th>`).join("")}<th>Verified</th><th>Most votes</th></tr></thead><tbody>`+
+  list.map(x=>{const a=areaStat(lv,x.name),v=a?a.stations_verified:0,p=x.stations?100*v/x.stations:0,l=a&&a.total_valid>0?leader(a):null;
+   return `<tr class="go" data-n="${esc(x.name)}"><td>${esc(x.name)}${x.special?' <span class="tag">special area</span>':""}${lv=="county"&&x.code?`<div class="mut">County code ${esc(x.code)}</div>`:""}</td>${cell(x).map(n=>`<td class="n">${fmt(n)}</td>`).join("")}
+   <td><span class="mini"><i style="width:${p}%"></i></span>${fmt(v)}/${fmt(x.stations)}</td><td>${l?`<span class="sw" style="background:${col(l.i)}"></span> ${esc(l.name)}`:'<span class="mut">—</span>'}</td></tr>`}).join("")+"</tbody>";
+ $("brinfo").textContent=`${fmt(list.length)} ${lv=="county"?"counties and special areas":lv=="constituency"?"constituencies":"wards"}. Select one to open it.`;
+ $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{const n=tr.dataset.n;lv=="county"?brCounty(n):lv=="constituency"?brConst(n):brWard(n)});
+}
+let bt=null;
+$("brq").oninput=()=>{BR.f=$("brq").value.trim();if(BR.level=="station"){clearTimeout(bt);bt=setTimeout(()=>{BR.off=0;brStations()},300)}else brRender()};
+$("brprev").onclick=()=>{BR.off=Math.max(0,BR.off-PAGE);brStations()};
+$("brnext").onclick=()=>{BR.off+=PAGE;brStations()};
+
+/* ---------- station search and station page (existing) ---------- */
+async function search(){const q=$("q").value,r=await (await fetch("/api/public/stations?q="+encodeURIComponent(q))).json();
+ $("res").innerHTML=r.map(s=>`<div><a href="#" data-c="${esc(s.code)}">${esc(s.code)}</a> ${esc(s.name)} <span class="mut">${esc(s.ward)}, ${esc(s.constituency)}, ${esc(s.county)}</span></div>`).join("");
+ document.querySelectorAll("#res [data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();station(a.dataset.c)})}
+async function station(c,target="stn"){const s=await (await fetch("/api/public/stations/"+encodeURIComponent(c))).json(),v=s.values;
+ $(target).innerHTML=`<hr><b>${esc(s.station.code)} ${esc(s.station.name)}</b> <span class="tag">${esc(s.status)}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>
+ <div class="mut">${esc(s.station.ward)}, ${esc(s.station.constituency)}, ${esc(s.station.county)} · ${fmt(s.station.registered_voters)} registered voters</div>
+ <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${esc(cname(id))}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${esc(s.verified_at||"")}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
  <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
-document.getElementById("go").onclick=search;document.getElementById("q").onkeydown=e=>e.key=="Enter"&&search();
-async function cands(){const l=await (await fetch("/api/public/candidates")).json();
- document.getElementById("candlist").innerHTML=l.length?`<table><tr><th class="n">#</th><th>Candidate</th><th>Party</th></tr>${l.map(c=>`<tr><td class="n">${c.ballot_order}</td><td>${c.name}</td><td>${c.party||""}</td></tr>`).join("")}</table>`:"No candidates have been loaded yet."}
-document.getElementById("candbtn").onclick=()=>{const c=document.getElementById("candcard");c.hidden=!c.hidden;if(!c.hidden){cands();c.scrollIntoView({behavior:"smooth"})}};
-document.getElementById("candclose").onclick=e=>{e.preventDefault();document.getElementById("candcard").hidden=true};
-load();setInterval(load,30000);
+$("go").onclick=search;$("q").onkeydown=e=>e.key=="Enter"&&search();
+async function candsList(){const l=await (await fetch("/api/public/candidates")).json();CANDS=l;
+ $("candlist").innerHTML=l.length?`<table><tr><th class="n">#</th><th>Candidate</th><th>Party</th></tr>${l.map(c=>`<tr><td class="n">${c.ballot_order}</td><td>${esc(c.name)}</td><td>${esc(c.party||"")}</td></tr>`).join("")}</table>`:"No candidates have been loaded yet."}
+$("candbtn").onclick=()=>{const c=$("candcard");c.hidden=!c.hidden;if(!c.hidden){candsList();c.scrollIntoView({behavior:"smooth"})}};
+$("candclose").onclick=e=>{e.preventDefault();$("candcard").hidden=true};
+
+/* ---------- start ---------- */
+(async()=>{
+ try{CANDS=await (await fetch("/api/public/candidates")).json()}catch(e){}
+ await Promise.all([loadConfig(),loadGeo()]);
+ brHome();await load();setInterval(load,30000);
+})();
 </script><script src="/static/pwa.js"></script></body></html>

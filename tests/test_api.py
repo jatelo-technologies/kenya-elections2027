@@ -57,7 +57,7 @@ def test_full_flow_double_blind_and_public_output(client):
     assert client.get("/api/public/snapshot").status_code == 404
     assert client.post("/api/staff/snapshot", headers=qa).status_code == 200
     snap = client.get("/api/public/snapshot").json()
-    assert snap["stations_included"] == 1 and "UNOFFICIAL" in snap["label"]
+    assert snap["stations_included"] == 1 and "UNOFFICIAL" not in snap["label"].upper()
     assert snap["tally"]["national"]["total_valid"] == 200
     st = client.get("/api/public/stations/S1").json()
     assert st["counted_in_tally"] and st["values"]["total_valid"] == 200

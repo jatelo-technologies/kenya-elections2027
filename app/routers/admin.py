@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import Candidate, EvidenceItem, PollingStation, Role, User
-from ..services import audit, tally
+from ..services import audit, registry, tally
 from ..services.auth import create_user, require
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -68,19 +68,21 @@ def _rows(upload: bytes, required: set[str]) -> list[dict]:
 
 
 @router.post("/registry")
-async def import_registry(file: UploadFile = File(...), db: Session = Depends(get_db), me: User = Depends(admin)):
-    """CSV columns: code,name,ward,constituency,county,registered_voters. Safe to re-run (upsert)."""
-    rows = _rows(await file.read(), {"code", "name", "ward", "constituency", "county", "registered_voters"})
-    n = 0
-    for r in rows:
-        try:
-            rv = int(r["registered_voters"])
-        except ValueError:
-            raise HTTPException(400, f"bad registered_voters for station {r.get('code')}")
-        db.merge(PollingStation(code=r["code"].strip(), name=r["name"].strip(), ward=r["ward"].strip(),
-                                constituency=r["constituency"].strip(), county=r["county"].strip(), registered_voters=rv))
-        n += 1
-    audit.log(db, me.username, "registry.imported", file.filename or "upload", {"stations": n})
+async def import_registry(file: UploadFile = File(...), replace: bool = False, label: str = "",
+                          db: Session = Depends(get_db), me: User = Depends(admin)):
+    """CSV columns: code,name,ward,constituency,county,registered_voters. Safe to re-run (upsert).
+    replace=true swaps out the whole register, but only before any form or result exists."""
+    try:
+        reader = csv.DictReader(io.StringIO((await file.read()).decode("utf-8-sig")))
+    except UnicodeDecodeError:
+        raise HTTPException(400, "CSV must be UTF-8")
+    try:
+        n = registry.load_rows(db, registry.parse_rows(reader), replace=replace)
+    except registry.RegistryError as e:
+        db.rollback()
+        raise HTTPException(409 if "replaced" in str(e) else 400, str(e))
+    registry.set_source(db, label or f"Imported from {file.filename or 'upload'}")
+    audit.log(db, me.username, "registry.imported", file.filename or "upload", {"stations": n, "replace": replace})
     db.commit()
     return {"imported": n, "total_stations": db.scalar(select(func.count(PollingStation.code)))}
 

@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import init_db
-from .routers import admin, auth_routes, public, staff
+from .routers import admin, auth_routes, geo, public, staff
 
 WEB = Path(__file__).parent / "web"
 
@@ -54,6 +54,11 @@ async def lifespan(_: FastAPI):
     from .config import settings
     init_db()
     _bootstrap_admin()
+    if settings.autoload_registry:
+        from .db import SessionLocal
+        from .services import registry
+        with SessionLocal() as db:
+            registry.autoload_bundled(db)
     task = asyncio.create_task(_snapshot_loop(settings.snapshot_interval)) if settings.snapshot_interval > 0 else None
     yield
     if task:
@@ -61,13 +66,14 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Polling-Station Results Verification & Tally", version="0.1.0",
-              description="Unofficial verification and tally tool. It does not declare winners.",
+              description="Polling-station results verification and tally for the Kenya 2027 general election.",
               lifespan=lifespan)
 
 
 app.include_router(auth_routes.router)
 app.include_router(staff.router)
 app.include_router(admin.router)
+app.include_router(geo.router)
 app.include_router(public.router)
 app.include_router(public.agent_router)
 app.mount("/static", StaticFiles(directory=WEB), name="static")
@@ -89,7 +95,7 @@ def agent_app():
 
 
 _APPS = {
-    "public": {"name": "Verified Tally (unofficial)", "short_name": "Tally", "start_url": "/", "scope": "/"},
+    "public": {"name": "Kenya Election 2027 Tally", "short_name": "Tally", "start_url": "/", "scope": "/"},
     "staff": {"name": "Tally Workbench", "short_name": "Workbench", "start_url": "/staff", "scope": "/staff"},
     "agent": {"name": "Form Upload", "short_name": "Upload", "start_url": "/agent", "scope": "/agent"},
 }

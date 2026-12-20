@@ -24,6 +24,12 @@ from ..models import Candidate, Flag, PollingStation, Snapshot, Status, StationR
 LEVELS = ("ward", "constituency", "county")
 
 
+def geo_key(st: PollingStation, lvl: str) -> str:
+    """Grouping key for a level. Ward names repeat across constituencies (33 do in the IEBC register),
+    so a ward is keyed "Ward (Constituency)" to stop different wards being merged."""
+    return f"{st.ward} ({st.constituency})" if lvl == "ward" else getattr(st, lvl)
+
+
 def _empty(cands: list[str]) -> dict:
     return {"candidates": {c: 0 for c in cands}, "total_valid": 0, "rejected": 0, "total_cast": 0,
             "registered": 0, "stations_verified": 0}
@@ -76,14 +82,14 @@ def compute_tally(db: Session) -> dict:
         v = r.verified_values
         _add(national, v)
         for lvl in LEVELS:
-            _add(groups[lvl][getattr(st, lvl)], v)
-        hierarchy["ward"][st.ward] = st.constituency
+            _add(groups[lvl][geo_key(st, lvl)], v)
+        hierarchy["ward"][geo_key(st, "ward")] = st.constituency
         hierarchy["constituency"][st.constituency] = st.county
     # registered voters for verified stations (turnout denominator)
     for st, r in _countable(db):
         national["registered"] += st.registered_voters
         for lvl in LEVELS:
-            groups[lvl][getattr(st, lvl)]["registered"] += st.registered_voters
+            groups[lvl][geo_key(st, lvl)]["registered"] += st.registered_voters
 
     def fin(a: dict) -> dict:
         a["turnout_pct"] = round(100 * a["total_cast"] / a["registered"], 2) if a["registered"] else None
@@ -135,7 +141,7 @@ class LiveTally:
         return self.data
 
     def _add_station(self, st: PollingStation, values: dict) -> None:
-        geo = {lvl: getattr(st, lvl) for lvl in LEVELS}
+        geo = {lvl: geo_key(st, lvl) for lvl in LEVELS}
         self.contrib[st.code] = (values, geo, st.registered_voters)
         self._apply(values, geo, st.registered_voters, +1)
 

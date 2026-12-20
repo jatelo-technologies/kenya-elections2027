@@ -1,8 +1,8 @@
 # Kenya 2027 polling-station results verification and tally
 
-An **unofficial** tool that collects the result recorded at each polling station, verifies it
+A tool that collects the result recorded at each polling station, verifies it
 against the signed result form with two independent human entries, and tallies verified
-results upward (ward, constituency, county, national). It does not declare winners.
+results upward (ward, constituency, county, national). It shows verified progress against the constitutional thresholds but does not declare a winner.
 
 Built from *Architecture and MVP scope, Draft v1 (December 20, 2026)*. Election date in the plan: August 10, 2027.
 
@@ -19,6 +19,10 @@ Built from *Architecture and MVP scope, Draft v1 (December 20, 2026)*. Election 
 | Tally engine: incremental rollup and from-scratch recompute check | `app/services/tally.py` |
 | Versioned static JSON snapshots, open CSV/JSON export | `tally.build_snapshot`, `/api/public/export.*` |
 | Public dashboard with coverage meter, drill-down, station page | `app/web/dashboard.html` |
+| Election countdown (polls open 10 Aug 2027, 06:00 EAT), add-to-calendar | `dashboard.html`, `KE_ELECTION_OPENS_AT` / `KE_ELECTION_CLOSES_AT` |
+| Presidential results section: candidates, Article 138 threshold tracker, county map | `dashboard.html` |
+| Browse 47 counties, 290 constituencies, 1,450 wards, 40,883 polling stations | `app/routers/geo.py`, `dashboard.html` |
+| Bundled IEBC register, auto-loaded into an empty database | `app/reference/iebc_registry_2017.csv`, `app/services/registry.py` |
 | Reconciliation: source vs source, station totals vs official aggregates (report only) | `app/services/reconcile.py` |
 | Hash-chained audit log and daily digest | `app/services/audit.py` |
 | Roles, per-user accounts, optional TOTP 2FA | `app/services/auth.py` |
@@ -90,6 +94,18 @@ Three installable web apps (PWA) share this one deployment. Open each in Chrome 
 - `/agent` agent form upload (works offline, uploads when the network returns)
 
 Native iOS/Android apps are out of the MVP scope in the plan.
+
+## Candidates and the polling-station register
+
+- **Candidate names.** Until a list is loaded the results section shows four placeholder candidates. Load the gazetted list
+  from the `/staff` Admin tab, or `python -m app.cli import-candidates candidates.csv` (columns `name,party,ballot_order`).
+  The list locks once the first form arrives.
+- **Register.** On first start with an empty database the app loads the IEBC **2017** register of voters per polling station
+  (47 counties, 290 constituencies, 1,450 wards, 40,883 stations, plus the Diaspora and Prisons voting areas; names normalised
+  by `tools/build_registry.py`). It is reference data. When the 2027 register is published, swap it in before any form arrives:
+  `python -m app.cli import-registry register2027.csv --replace --label "IEBC 2027 register"` (or the Admin tab with `replace=true`).
+  Set `KE_AUTOLOAD_REGISTRY=0` to turn auto-load off.
+- Ward names repeat across constituencies, so ward-level tallies are keyed `Ward (Constituency)`.
 
 ## Before this is used on a real election
 

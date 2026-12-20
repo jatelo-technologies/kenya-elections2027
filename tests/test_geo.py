@@ -1,0 +1,71 @@
+from sqlalchemy import select
+
+from app.db import SessionLocal
+from app.models import PollingStation, StationResult
+from app.services import registry, tally
+
+from .conftest import GOOD
+
+
+def test_public_config_has_election_time_and_no_unofficial_label(client):
+    c = client.get("/api/public/config").json()
+    assert c["election_opens_at"].startswith("2027-08-10T06:00") and c["election_closes_at"].startswith("2027-08-10T17:00")
+    assert "unofficial" not in c["label"].lower()
+    page = client.get("/").text
+    assert "unofficial" not in page.lower().replace("verified · unofficial", "")
+    assert 'id="countdown"' in page and 'id="results"' in page and 'id="areas"' in page
+
+
+def test_geo_hierarchy_endpoints(client):
+    s = client.get("/api/public/geo/summary").json()
+    assert (s["counties"], s["constituencies"], s["wards"], s["stations"]) == (2, 3, 3, 4)
+    counties = client.get("/api/public/geo/counties").json()
+    assert [c["name"] for c in counties] == ["K1", "K2"] and counties[0]["stations"] == 3
+    assert [c["name"] for c in client.get("/api/public/geo/constituencies?county=K1").json()] == ["C1", "C2"]
+    w = client.get("/api/public/geo/wards?constituency=C1&county=K1").json()
+    assert w[0]["name"] == "W1" and w[0]["stations"] == 2
+    st = client.get("/api/public/geo/stations?ward=W1&constituency=C1&limit=1").json()
+    assert st["total"] == 2 and len(st["items"]) == 1 and st["items"][0]["status"] == "MISSING"
+    assert client.get("/api/public/geo/constituencies?county=nope").status_code == 404
+
+
+def test_special_areas_are_not_counted_as_counties(client):
+    with SessionLocal() as db:
+        db.add(PollingStation(code="D1", name="Embassy", ward="Dw", constituency="Dc", county="Diaspora", registered_voters=10))
+        db.commit()
+    s = client.get("/api/public/geo/summary").json()
+    assert s["counties"] == 2 and s["stations"] == 5 and s["special_areas"][0]["name"] == "Diaspora"
+
+
+def test_same_ward_name_in_two_constituencies_is_not_merged(db):
+    for code, const in (("X1", "CX"), ("X2", "CY")):
+        db.add(PollingStation(code=code, name=code, ward="Township", constituency=const, county="KX", registered_voters=100))
+        db.add(StationResult(station_code=code, status="VERIFIED", version=1, verified_values=GOOD))
+    db.commit()
+    wards = tally.compute_tally(db)["ward"]
+    assert "Township (CX)" in wards and "Township (CY)" in wards
+    assert tally.live.rebuild(db)["ward"].keys() >= {"Township (CX)", "Township (CY)"}
+
+
+def test_bundled_iebc_register_autoloads_into_empty_db(client):
+    with SessionLocal() as db:
+        db.query(PollingStation).delete()
+        db.commit()
+        assert registry.autoload_bundled(db) > 40000
+        assert registry.autoload_bundled(db) == 0  # second run does nothing
+    s = client.get("/api/public/geo/summary").json()
+    assert (s["counties"], s["constituencies"], s["wards"]) == (47, 290, 1450)
+    assert "2017" in s["registry_source"]
+
+
+def test_replace_register_only_before_results_exist(db):
+    rows = [{"code": "N1", "name": "n", "ward": "w", "constituency": "c", "county": "k", "registered_voters": 5}]
+    assert registry.load_rows(db, rows, replace=True) == 1
+    assert db.scalar(select(PollingStation.code)) == "N1" and db.query(PollingStation).count() == 1
+    db.add(StationResult(station_code="N1", status="RECEIVED"))
+    db.commit()
+    try:
+        registry.load_rows(db, rows, replace=True)
+        assert False, "should refuse"
+    except registry.RegistryError:
+        pass

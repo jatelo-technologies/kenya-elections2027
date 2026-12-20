@@ -34,16 +34,17 @@ def cmd_create_user(a):
 
 
 def cmd_import_registry(a):
-    """CSV columns: code,name,ward,constituency,county,registered_voters"""
+    """CSV columns: code,name,ward,constituency,county,registered_voters.
+    --replace swaps out the whole register (only allowed before any form or result exists)."""
+    from .services import registry
     init_db()
     with SessionLocal() as db:
-        n = 0
-        for r in csv.DictReader(open(a.csv, newline="", encoding="utf-8")):
-            db.merge(PollingStation(code=r["code"].strip(), name=r["name"].strip(), ward=r["ward"].strip(),
-                                    constituency=r["constituency"].strip(), county=r["county"].strip(),
-                                    registered_voters=int(r["registered_voters"])))
-            n += 1
-        audit.log(db, "cli", "registry.imported", a.csv, {"stations": n})
+        try:
+            n = registry.load_rows(db, registry.read_csv(a.csv), replace=a.replace)
+        except registry.RegistryError as e:
+            raise SystemExit(f"error: {e}")
+        registry.set_source(db, a.label or f"Imported from {Path(a.csv).name}")
+        audit.log(db, "cli", "registry.imported", a.csv, {"stations": n, "replace": a.replace})
         db.commit()
     print("imported", n, "stations")
 
@@ -126,7 +127,10 @@ def main():
     u.add_argument("username"); u.add_argument("password")
     u.add_argument("role", choices=[r.value for r in Role]); u.add_argument("--totp", action="store_true")
     u.set_defaults(fn=cmd_create_user)
-    i = sp.add_parser("import-registry"); i.add_argument("csv"); i.set_defaults(fn=cmd_import_registry)
+    i = sp.add_parser("import-registry"); i.add_argument("csv")
+    i.add_argument("--replace", action="store_true", help="delete the existing register first (e.g. swap the 2017 reference data for the 2027 register)")
+    i.add_argument("--label", default="", help="source description shown on the public page")
+    i.set_defaults(fn=cmd_import_registry)
     c = sp.add_parser("import-candidates"); c.add_argument("csv"); c.set_defaults(fn=cmd_import_candidates)
     b = sp.add_parser("bulk-import"); b.add_argument("dir"); b.set_defaults(fn=cmd_bulk_import)
     sp.add_parser("snapshot").set_defaults(fn=cmd_snapshot)

@@ -34,12 +34,21 @@ class Settings(BaseSettings):
     phash_distance_threshold: int = 5
 
     # Labels shown on every public page
-    public_label: str = (
-        "UNOFFICIAL. Verified from polling-station result forms. "
-        "This tool does not declare winners."
-    )
+    public_label: str = "Verified from polling-station result forms."
     race: str = "presidential"
     form_name: str = "Form 34A"  # confirm 2027 form name against IEBC gazette
+
+    # Election day (Kenya: second Tuesday of August, polls 06:00-17:00 EAT). Used by the public countdown.
+    # Change with KE_ELECTION_OPENS_AT / KE_ELECTION_CLOSES_AT if IEBC gazettes a different date.
+    election_opens_at: str = "2027-08-10T06:00:00+03:00"
+    election_closes_at: str = "2027-08-10T17:00:00+03:00"
+    election_name: str = "Kenya General Election 2027"
+
+    # Load the bundled IEBC register (app/reference/iebc_registry_2017.csv) when the station table is empty.
+    # Replace it with the gazetted 2027 register: `python -m app.cli import-registry <csv> --replace`.
+    autoload_registry: bool = True
+    # Voting areas that are not among the 47 counties (they vote for President only).
+    special_areas: str = "Diaspora,Prisons"
 
 
     @field_validator("database_url")

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from ..models import EvidenceItem
 from . import evidence
 
-UA = "ke-tally-verifier/0.1 (unofficial results verification; contact: set-your-contact)"
+UA = "ke-tally-verifier/0.1 (results verification; contact: set-your-contact)"
 
 
 def parse_index(text: str) -> list[tuple[str, str]]:

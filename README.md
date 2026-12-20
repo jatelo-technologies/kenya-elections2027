@@ -19,10 +19,12 @@ Built from *Architecture and MVP scope, Draft v1 (December 20, 2026)*. Election 
 | Tally engine: incremental rollup and from-scratch recompute check | `app/services/tally.py` |
 | Versioned static JSON snapshots, open CSV/JSON export | `tally.build_snapshot`, `/api/public/export.*` |
 | Public dashboard with coverage meter, drill-down, station page | `app/web/dashboard.html` |
-| Election countdown (polls open 10 Aug 2027, 06:00 EAT), add-to-calendar | `dashboard.html`, `KE_ELECTION_OPENS_AT` / `KE_ELECTION_CLOSES_AT` |
+| Hero bar under the top bar: election countdown (polls open 10 Aug 2027, 06:00 EAT) and registered voters | `dashboard.html`, `KE_ELECTION_OPENS_AT` / `KE_ELECTION_CLOSES_AT` |
+| Site-wide search (counties, constituencies, wards, polling stations by name or code, presidential candidates, topics) with suggestions in the top bar | `GET /api/public/search`, `dashboard.html` |
 | Presidential results section: candidates, Article 138 threshold tracker, county map | `dashboard.html` |
 | Browse 47 counties, 290 constituencies, 1,450 wards, 40,883 polling stations | `app/routers/geo.py`, `dashboard.html` |
 | Bundled IEBC register, auto-loaded into an empty database | `app/reference/iebc_registry_2017.csv`, `app/services/registry.py` |
+| Registered voters as at 8 Dec 2026: 47 counties and 290 constituencies (IEBC), wards (IEBC where loaded, otherwise marked "est.") | `app/reference/iebc_*_2026.csv`, `app/services/reference2026.py`, `tools/import_wards_2026.py` |
 | Reconciliation: source vs source, station totals vs official aggregates (report only) | `app/services/reconcile.py` |
 | Hash-chained audit log and daily digest | `app/services/audit.py` |
 | Roles, per-user accounts, optional TOTP 2FA | `app/services/auth.py` |
@@ -142,3 +144,15 @@ sample/         tiny example CSVs for the importers
   can be added before the gazetted list is loaded. They are cleared whenever the candidate list is imported, so
   upload them after the final list is loaded. API: `POST/DELETE /api/admin/candidates/photo/{slot}` (admin only),
   `GET /api/public/candidates/photo/{slot}`.
+
+
+## Registered-voter figures (IEBC register as at 8 December 2026)
+
+* **Counties (47) and constituencies (290):** IEBC's published figures, in `app/reference/iebc_counties_2026.csv` and
+  `iebc_constituencies_2026.csv`. They add up to 25,425,975; with 9,943 diaspora and 6,831 prison voters that is IEBC's national 25,442,749.
+* **Wards:** IEBC published ward totals on 16-17 December 2026 (<https://bit.ly/IEBCVR-Disaggregated>). `iebc_wards_2026.csv`
+  holds the wards loaded so far (Laikipia and Bomet; each constituency's wards add up exactly to IEBC's constituency total).
+  Every other ward shows an **estimate** marked "est.": a share of IEBC's constituency total split by 2017 ward size, so wards always add up to the
+  official constituency figure. To replace the estimates with IEBC's numbers, download IEBC's ward file and run
+  `python tools/import_wards_2026.py <file>.csv`. It only accepts constituencies whose wards reconcile with IEBC's constituency total.
+* **Polling stations:** still the 2017 station register. IEBC has not published a 2027 station-level register.

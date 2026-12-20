@@ -9,8 +9,8 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Flag, PollingStation as PS, StationResult
-from ..services import reference2026 as ref2026, registry
+from ..models import Candidate, Flag, PollingStation as PS, StationResult
+from ..services import areas, reference2026 as ref2026, registry
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
@@ -54,6 +54,8 @@ def _county_rows(db: Session) -> list[dict]:
         if o and not r["special"]:  # current IEBC figures replace the 2017 county totals
             r.update(registered_voters=o["registered_voters"], constituencies=o["constituencies"],
                      stations=o["stations"], as_at=ref2026.AS_AT)
+        elif r["special"] and c.lower() in ref2026.SPECIAL_REGISTERED:
+            r.update(registered_voters=ref2026.SPECIAL_REGISTERED[c.lower()], as_at=ref2026.AS_AT)
         rows.append(r)
     return sorted(rows, key=lambda r: r["code"])
 
@@ -73,6 +75,8 @@ def geo_summary(db: Session = Depends(get_db)):
         "registered_as_at": ref2026.AS_AT if current else None,
         "special_areas": [r for r in rows if r["special"]],
         "registry_source": ref2026.SOURCE if current else registry.get_source(db),
+        "constituency_figures": "iebc_2026" if ref2026.constituencies() else "2017",
+        "wards_official": sum(len(v) for v in ref2026.wards().values()),
     }
 
 
@@ -91,22 +95,23 @@ def geo_constituencies(county: str, db: Session = Depends(get_db)):
     wards = {}
     for constituency, ward in db.execute(select(PS.constituency, PS.ward).where(PS.county == county).distinct()):
         wards.setdefault(constituency, set()).add(ward)
-    out = [{"name": c, "code": code[3:6], "wards": len(wards.get(c, ())), "stations": n, "registered_voters": int(v or 0)}
-           for c, code, n, v in rows]
+    out = []
+    for c, code, n, v in rows:
+        rv, basis = areas.constituency_voters(code[:6], int(v or 0))
+        out.append({"name": c, "code": code[3:6], "wards": len(wards.get(c, ())), "stations": n, "registered_voters": rv,
+                    "registered_voters_2017": int(v or 0), "basis": basis,
+                    "as_at": ref2026.AS_AT if basis == ref2026.BASIS_OFFICIAL else None})
     return sorted(out, key=lambda r: r["code"])
 
 
 @router.get("/geo/wards")
 def geo_wards(constituency: str, county: str = "", db: Session = Depends(get_db)):
-    q = (select(PS.ward, func.min(PS.code), func.count(), func.sum(PS.registered_voters))
-         .where(PS.constituency == constituency).group_by(PS.ward))
-    if county:
-        q = q.where(PS.county == county)
-    rows = db.execute(q).all()
+    rows = areas.ward_rows(db, county=county, constituency=constituency)
     if not rows:
         raise HTTPException(404, "unknown constituency")
-    out = [{"name": w, "code": code[6:10], "stations": n, "registered_voters": int(v or 0)} for w, code, n, v in rows]
-    return sorted(out, key=lambda r: r["code"])
+    return [{"name": w["name"], "code": w["code"], "stations": w["stations"], "registered_voters": w["registered_voters"],
+             "registered_voters_2017": w["registered_voters_2017"], "basis": w["basis"],
+             "as_at": ref2026.AS_AT if w["basis"] != ref2026.BASIS_2017 else None} for w in rows]
 
 
 @router.get("/geo/stations")
@@ -134,3 +139,78 @@ def geo_stations(county: str = "", constituency: str = "", ward: str = "", q: st
             "items": [{"code": s.code, "name": s.name, "ward": s.ward, "constituency": s.constituency,
                        "county": s.county, "registered_voters": s.registered_voters,
                        "status": "FLAGGED" if s.code in flagged else (st or "MISSING")} for s, st in rows]}
+
+
+def _terms(q: str) -> list[str]:
+    return [t for t in q.replace(",", " ").split()[:6] if t]
+
+
+def _match(cols, terms):
+    """Every word must appear in at least one of the columns."""
+    esc = [t.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") for t in terms]  # % and _ are literal
+    return [or_(*[c.ilike(f"%{t}%", escape="\\") for c in cols]) for t in esc]
+
+
+@router.get("/search")
+def search_everything(q: str = "", db: Session = Depends(get_db)):
+    """One search over counties, constituencies, wards, polling stations and presidential candidates.
+    Every word in the query has to match, so 'kajulu kisumu east' or 'ruto nairobi' both narrow down."""
+    terms = _terms(q)
+    out = {"q": q, "counties": [], "constituencies": [], "wards": [], "stations": [], "stations_total": 0,
+           "candidates": [], "as_at": ref2026.AS_AT}
+    if not terms:
+        return out
+    low = [t.lower() for t in terms]
+
+    # counties: from the 47-row summary (2026 totals), plus special areas
+    def county_hit(r):
+        hay = f"{r['name']} {r['code']}".lower()
+        return all(t in hay for t in low)
+    counties = [r for r in _county_rows(db) if county_hit(r)]
+    counties.sort(key=lambda r: (r["name"].lower() != " ".join(low), not r["name"].lower().startswith(low[0]), r["code"]))
+    out["counties"] = counties[:10]
+
+    # constituencies
+    cq = (select(PS.county, PS.constituency, func.min(PS.code), func.count(), func.sum(PS.registered_voters))
+          .group_by(PS.county, PS.constituency).where(*_match([PS.constituency, PS.county], terms))
+          .order_by(func.min(PS.code)).limit(15))
+    wards_by_c = {}
+    for cty, cons, w in db.execute(select(PS.county, PS.constituency, PS.ward).where(
+            *_match([PS.constituency, PS.county], terms)).distinct()):
+        wards_by_c.setdefault((cty, cons), set()).add(w)
+    for cty, cons, code, n, v in db.execute(cq):
+        rv, basis = areas.constituency_voters(code[:6], int(v or 0))
+        out["constituencies"].append({"name": cons, "county": cty, "code": code[3:6], "stations": n,
+                                      "wards": len(wards_by_c.get((cty, cons), ())), "registered_voters": rv,
+                                      "basis": basis})
+
+    # wards
+    wq = (select(PS.county, PS.constituency, PS.ward, func.min(PS.code))
+          .group_by(PS.county, PS.constituency, PS.ward).where(*_match([PS.ward, PS.constituency, PS.county], terms))
+          .order_by(func.min(PS.code)).limit(40))
+    hits = db.execute(wq).all()
+    if hits:
+        figs = {(w["county"], w["constituency"], w["name"]): w
+                for w in areas.ward_rows(db, code6s=sorted({c[3][:6] for c in hits}))}
+        for cty, cons, ward, _ in hits:
+            w = figs.get((cty, cons, ward))
+            if w:
+                out["wards"].append({k: w[k] for k in ("name", "constituency", "county", "stations", "registered_voters", "basis")})
+        # a ward whose own name matches comes first
+        out["wards"].sort(key=lambda r: not any(t in r["name"].lower() for t in low))
+        out["wards"] = out["wards"][:20]
+
+    # polling stations
+    cond = _match([PS.code, PS.name, PS.ward, PS.constituency, PS.county], terms)
+    out["stations_total"] = db.scalar(select(func.count()).select_from(PS).where(*cond)) or 0
+    for s_, st in db.execute(select(PS, StationResult.status).outerjoin(StationResult, StationResult.station_code == PS.code)
+                             .where(*cond).order_by(PS.code).limit(25)):
+        out["stations"].append({"code": s_.code, "name": s_.name, "ward": s_.ward, "constituency": s_.constituency,
+                                "county": s_.county, "registered_voters": s_.registered_voters, "status": st or "MISSING"})
+
+    # presidential candidates (name or party)
+    for c in db.scalars(select(Candidate).where(Candidate.race == settings.race,
+                                                *_match([Candidate.name, Candidate.party], terms))
+                        .order_by(Candidate.ballot_order).limit(10)):
+        out["candidates"].append({"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order})
+    return out

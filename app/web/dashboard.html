@@ -5,7 +5,18 @@
 <link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap hbar"><a class="brand" href="#top"><img src="/static/icons/icon-192.png" alt="" width="36" height="36"><span><b>Kenya Election 2027</b><small>Verified polling-station tally</small></span></a>
-<nav class="menu" aria-label="Sections"><a href="#countdown">Countdown</a><a href="#results">Results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a></nav></div></header>
+<form class="hsearch" id="hform" role="search" autocomplete="off"><input id="tq" type="search" placeholder="Search a county, constituency, ward, station or candidate" aria-label="Search the whole site" enterkeyhint="search" aria-controls="sug" aria-expanded="false"><div class="sug" id="sug" role="listbox" hidden></div></form>
+<nav class="menu" aria-label="Sections"><a href="#results">Results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Search</a></nav></div></header>
+
+<section class="herobar" id="countdown" aria-labelledby="cdTitle"><div class="wrap">
+ <div class="hero-grid">
+  <div class="hero-l" id="cdBlock"><div class="eyebrow" id="cdEyebrow">Time to polls opening</div><h2 id="cdTitle">Kenya General Election 2027</h2><div class="mut" id="cdDate"></div>
+   <div class="cd" role="timer" aria-live="off"><div><b id="cdD">--</b><span>Days</span></div><div><b id="cdH">--</b><span>Hours</span></div><div><b id="cdM">--</b><span>Minutes</span></div><div><b id="cdS">--</b><span>Seconds</span></div></div>
+   <div class="mut" id="cdNote"></div></div>
+  <div class="statrow" id="geoStats" aria-label="Registered voters and Kenya at a glance"></div>
+ </div>
+</div></section>
+
 <main id="main" class="wrap">
 
 <section class="card" id="results" aria-labelledby="resTitle">
@@ -24,24 +35,17 @@
  <div class="mut" id="tilesSp" style="margin-top:10px"></div>
  <div class="tiles" id="tilesSpecial"></div>
 </section>
-<section class="card hero" id="countdown" aria-labelledby="cdTitle">
- <div class="hero-grid">
-  <div class="hero-l" id="cdBlock"><div class="eyebrow" id="cdEyebrow">Countdown</div><h2 id="cdTitle">Kenya General Election 2027</h2><div class="mut" id="cdDate"></div>
-   <div class="cd" role="timer" aria-live="off"><div><b id="cdD">--</b><span>Days</span></div><div><b id="cdH">--</b><span>Hours</span></div><div><b id="cdM">--</b><span>Minutes</span></div><div><b id="cdS">--</b><span>Seconds</span></div></div>
-   <div class="mut" id="cdNote"></div></div>
-  <div class="statrow" id="geoStats" aria-label="Kenya at a glance"></div>
- </div>
-</section>
+
 
 
 <div class="cols">
-<section class="card"><div class="sechead"><h2>Coverage</h2><span class="mut" id="meta"></span></div>
+<section class="card" id="coverage"><div class="sechead"><h2>Coverage</h2><span class="mut" id="meta"></span></div>
 <div class="meter" id="meter" style="margin:10px 0"></div>
 <div class="legend"><span><i class="v"></i>Verified</span><span><i class="p"></i>Pending</span><span><i class="f"></i>Flagged</span><span><i class="m"></i>Missing</span></div>
 <div class="grid" style="margin-top:12px" id="cov"></div></section>
 <section class="card"><h2>National (verified stations only)</h2><div class="mut" id="natnote"></div><div class="scroll"><table id="nat"></table></div></section>
 </div>
-<section class="card"><div class="sechead"><h2>Drill-down</h2>
+<section class="card" id="drilldown"><div class="sechead"><h2>Drill-down</h2>
 <select id="lvl" aria-label="Drill-down level"><option value="county">County</option><option value="constituency">Constituency</option><option value="ward">Ward</option></select></div>
 <div class="scroll"><table id="drill"></table></div></section>
 
@@ -50,15 +54,18 @@
  <div class="mut" id="areaSrc"></div>
  <div class="crumbs" id="crumbs"></div>
  <div class="row" style="margin:6px 0"><input id="brq" placeholder="Filter this list" aria-label="Filter this list" style="min-width:240px"><span class="mut" id="brinfo"></span></div>
+ <div class="mut" id="brnote" style="margin:2px 0 6px"></div>
  <div class="scroll"><table class="clk" id="brtable"></table></div>
  <div class="pager" id="brpager" hidden><button class="sec" id="brprev" type="button">Previous</button><span class="mut" id="brpos"></span><button class="sec" id="brnext" type="button">Next</button></div>
  <div id="bstn"></div>
 </section>
 
-<section class="card" id="search"><h2>Station search</h2><div class="row" style="margin:10px 0"><input id="q" placeholder="Code, name, ward or constituency" aria-label="Search polling stations" style="flex:1;min-width:220px"><button id="go">Search</button></div>
-<div id="res"></div><div id="stn"></div></section>
+<section class="card" id="search" aria-labelledby="srTitle"><h2 id="srTitle">Search</h2>
+<div class="mut">Look up a county, constituency, ward, polling station (name or code), presidential candidate or party, or a topic such as turnout, results or registered voters. Add more words to narrow it, for example <i>kajulu kisumu east</i>.</div>
+<div class="row" style="margin:10px 0"><input id="q" type="search" placeholder="Type a name, code or keyword" aria-label="Search" style="flex:1;min-width:220px"><button id="go" type="button">Search</button></div>
+<div id="res"></div><div id="stn" aria-live="polite"></div></section>
 </main>
-<footer class="foot"><div class="wrap"><div id="label">Verified from polling-station result forms.</div><div>Registered-voter figures follow the IEBC interim register. Results are counted only from double-checked polling-station forms and are not the IEBC declaration.</div></div></footer>
+<footer class="foot"><div class="wrap"><div id="label">Verified from polling-station result forms.</div><div>Registered-voter figures for counties and constituencies are from the IEBC interim register of voters as at 8 December 2026; ward figures marked “est.” are estimates until IEBC’s ward file is loaded, and polling-station figures are from the 2017 station register. Results are counted only from double-checked polling-station forms and are not the IEBC declaration.</div></div></footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -67,7 +74,7 @@ const fmt=n=>n==null?"-":Number(n).toLocaleString();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const col=i=>`var(--c${i%8})`;
 const EAT="Africa/Nairobi";
-let S=null,CFG=null,GEO=[],CANDS=[],skew=0;
+let S=null,CFG=null,GEO=[],CANDS=[],skew=0,GSUM=null;
 
 /* ---------- candidates (real list when loaded, placeholders until then) ---------- */
 function cands(){
@@ -92,11 +99,11 @@ function when(iso,opt){return new Date(iso).toLocaleString("en-KE",{timeZone:EAT
 function tick(){
  if(!CFG)return;
  const open=Date.parse(CFG.election_opens_at),close=Date.parse(CFG.election_closes_at),t=now();
- let target=open,eyebrow="Countdown to polls opening",note="";
+ let target=open,eyebrow="Time to polls opening",note="";
  if(t>=open&&t<close){target=close;eyebrow="Voting is under way";note="Polls close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT. Counting begins at the polling stations as soon as they close."}
  else if(t>=close){target=t;eyebrow="Polls have closed";note="Results appear below as each polling-station form is verified."}
  else note="Polls open at "+when(open,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT and close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT.";
- if(t>=open){$("cdBlock").hidden=true;document.querySelector("#countdown .hero-grid").classList.add("live");const m=document.querySelector('.menu a[href="#countdown"]');if(m)m.hidden=true;return}
+ if(t>=open){$("cdBlock").hidden=true;document.querySelector("#countdown .hero-grid").classList.add("live");return}
  let s=Math.max(0,Math.floor((target-t)/1000));
  const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
  const p=n=>String(n).padStart(2,"0");
@@ -120,7 +127,9 @@ async function loadGeo(){
  const g=await sum.json();GEO=await cs.json();
  $("geoStats").innerHTML=[["Registered voters",g.registered_voters,g.registered_as_at?"IEBC, as at "+g.registered_as_at:"",1],["Polling stations",g.stations,"",0],["Constituencies",g.constituencies,"",0],["Counties",g.counties,"",0],["Wards",g.wards,"",0]]
   .map(([a,b,c,big])=>`<div${big?' class="big"':""}><b>${fmt(b)}</b><span>${a}</span>${c?`<em>${esc(c)}</em>`:""}</div>`).join("");
- $("areaSrc").textContent=g.registered_as_at?"County totals are from the IEBC register as at "+g.registered_as_at+". Constituency, ward and station figures come from the 2017 station register until IEBC publishes the 2027 station list.":"";
+ GSUM=g;
+ const wo=g.wards_official||0;
+ $("areaSrc").textContent=g.registered_as_at?`County and constituency totals are IEBC's register of voters as at ${g.registered_as_at}. `+(wo?`${fmt(wo)} wards use IEBC's published ward figure; the other wards show an estimate (marked “est.”) that adds up to IEBC's constituency total. `:`Ward figures are estimates (marked “est.”) that add up to IEBC's constituency total. `)+`Polling-station figures come from the 2017 station register until IEBC publishes the 2027 station list.`:"";
  renderResults();brRender();
 }
 
@@ -194,6 +203,8 @@ function areaStat(level,name){
  const key=level=="ward"?`${name} (${BR.constituency})`:name;
  return S.tally[level]&&S.tally[level][key]||null;
 }
+const EST='<span class="est" title="Estimate: a share of IEBC\'s official constituency total, split by 2017 ward size, until IEBC\'s ward figure is loaded">est.</span>';
+const est=x=>x&&x.basis=="estimated"?" "+EST:"";
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function brCounty(name){BR.level="constituency";BR.county=name;BR.constituency=BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/constituencies?county="+encodeURIComponent(name));brRender()}
 async function brConst(name){BR.level="ward";BR.constituency=name;BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/wards?constituency="+encodeURIComponent(name)+"&county="+encodeURIComponent(BR.county));brRender()}
@@ -218,23 +229,25 @@ function brRender(){
  $("brpager").hidden=lv!="station";
  const f=BR.f.toLowerCase();
  if(lv=="station"){
-  $("brtable").innerHTML=`<thead><tr><th>Station</th><th>Code</th><th class="n">Registered voters (2017)</th><th>Status</th></tr></thead><tbody>`+
+  $("brtable").innerHTML=`<thead><tr><th>Station</th><th>Code</th><th class="n">Registered voters (2017 register)</th><th>Status</th></tr></thead><tbody>`+
    BR.rows.map(s=>`<tr class="go" data-c="${esc(s.code)}"><td>${esc(s.name)}</td><td class="mut">${esc(s.code)}</td><td class="n">${fmt(s.registered_voters)}</td><td><span class="tag s-${esc(s.status)}">${esc(s.status)}</span></td></tr>`).join("")+"</tbody>";
   const a=BR.total?BR.off+1:0,b=Math.min(BR.off+PAGE,BR.total);
   $("brpos").textContent=`${fmt(a)}–${fmt(b)} of ${fmt(BR.total)}`;$("brprev").disabled=BR.off<=0;$("brnext").disabled=BR.off+PAGE>=BR.total;
-  $("brinfo").textContent="Select a station to see its verified result and form image.";
+  $("brinfo").textContent="Select a station to see its verified result and form image.";$("brnote").textContent="Station figures come from the 2017 station register; IEBC has not yet published a 2027 station list.";
   $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{station(tr.dataset.c,"bstn");$("bstn").scrollIntoView({block:"nearest"})});
   return;
  }
  $("bstn").innerHTML="";
  const list=(lv=="county"?GEO:BR.rows).filter(x=>!f||x.name.toLowerCase().includes(f));
- const head={county:["County","Constituencies","Wards","Stations","Registered voters"],constituency:["Constituency","Wards","Stations","Registered voters (2017)"],ward:["Ward","Stations","Registered voters (2017)"]}[lv];
+ const head={county:["County","Constituencies","Wards","Stations","Registered voters (8 Dec 2026)"],constituency:["Constituency","Wards","Stations","Registered voters (8 Dec 2026)"],ward:["Ward","Stations","Registered voters (8 Dec 2026)"]}[lv];
  const cell=x=>lv=="county"?[x.constituencies,x.wards,x.stations,x.registered_voters]:lv=="constituency"?[x.wards,x.stations,x.registered_voters]:[x.stations,x.registered_voters];
  $("brtable").innerHTML=`<thead><tr>${head.map((h,i)=>`<th${i?' class="n"':""}>${h}</th>`).join("")}<th>Verified</th><th>Most votes</th></tr></thead><tbody>`+
   list.map(x=>{const a=areaStat(lv,x.name),v=a?a.stations_verified:0,p=x.stations?100*v/x.stations:0,l=a&&a.total_valid>0?leader(a):null;
-   return `<tr class="go" data-n="${esc(x.name)}"><td>${esc(x.name)}${x.special?' <span class="tag">special area</span>':""}${lv=="county"&&x.code?`<div class="mut">County code ${esc(x.code)}</div>`:""}</td>${cell(x).map(n=>`<td class="n">${fmt(n)}</td>`).join("")}
+   return `<tr class="go" data-n="${esc(x.name)}"><td>${esc(x.name)}${x.special?' <span class="tag">special area</span>':""}${lv=="county"&&x.code?`<div class="mut">County code ${esc(x.code)}</div>`:""}</td>${cell(x).map((n,i,a)=>`<td class="n">${fmt(n)}${i==a.length-1?est(x):""}</td>`).join("")}
    <td><span class="mini"><i style="width:${p}%"></i></span>${fmt(v)}/${fmt(x.stations)}</td><td>${l?`<span class="sw" style="background:${col(l.i)}"></span> ${esc(l.name)}`:'<span class="mut">—</span>'}</td></tr>`}).join("")+"</tbody>";
  $("brinfo").textContent=`${fmt(list.length)} ${lv=="county"?"counties and special areas":lv=="constituency"?"constituencies":"wards"}. Select one to open it.`;
+ const nEst=lv=="ward"?list.filter(x=>x.basis=="estimated").length:0;
+ $("brnote").textContent=lv=="ward"&&nEst?`${nEst} of ${list.length} wards here show an estimate (“est.”) that adds up to IEBC's constituency total; the rest are IEBC's published ward figures.`:lv=="ward"?"Ward figures are IEBC's register of voters as at 8 December 2026.":lv=="constituency"?"Constituency figures are IEBC's register of voters as at 8 December 2026.":"County figures are IEBC's register of voters as at 8 December 2026.";
  $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{const n=tr.dataset.n;lv=="county"?brCounty(n):lv=="constituency"?brConst(n):brWard(n)});
 }
 let bt=null;
@@ -242,20 +255,121 @@ $("brq").oninput=()=>{BR.f=$("brq").value.trim();if(BR.level=="station"){clearTi
 $("brprev").onclick=()=>{BR.off=Math.max(0,BR.off-PAGE);brStations()};
 $("brnext").onclick=()=>{BR.off+=PAGE;brStations()};
 
-/* ---------- station search and station page (existing) ---------- */
-async function search(){const q=$("q").value.trim();
- if(!q){$("res").innerHTML='<div class="mut">Type a station code, station name, ward, constituency or county.</div>';return}
+/* ---------- search: counties, constituencies, wards, stations, candidates, topics ---------- */
+let SQ=0,RES=null;
+const enc=encodeURIComponent;
+const ESTTAG=b=>b=="estimated"?" "+EST:"";
+const TOPICS=[
+ {k:["result","results","vote","votes","tally","leading","lead","winner","president","presidential"],t:"Presidential election results",h:"#results",a:()=>S&&S.stations_included?`${fmt(S.stations_included)} polling stations verified so far`:"No results published yet; they appear as forms are verified"},
+ {k:["threshold","article","138","25%","50%","half","majority"],t:"Constitutional thresholds (Article 138(4))",h:"#results"},
+ {k:["county map","tiles","map"],t:"Results by county",h:"#results"},
+ {k:["turnout","cast","rejected","valid"],t:"Turnout and valid votes (verified stations)",h:"#results"},
+ {k:["election","date","day","countdown","when","poll","polls","open","opens","close","closes","hours","time","august"],t:"Election day and countdown",h:"#countdown",a:()=>CFG?`${when(CFG.election_opens_at,{weekday:"long",day:"numeric",month:"long",year:"numeric"})}, polls open ${when(CFG.election_opens_at,{hour:"2-digit",minute:"2-digit",hour12:false})} and close ${when(CFG.election_closes_at,{hour:"2-digit",minute:"2-digit",hour12:false})} EAT`:""},
+ {k:["registered","register","voters","registration","iebc","electorate"],t:"Registered voters",h:"#countdown",a:()=>GSUM?`${fmt(GSUM.registered_voters)} registered voters${GSUM.registered_as_at?" (IEBC, as at "+GSUM.registered_as_at+")":""}`:""},
+ {k:["coverage","verified","pending","flagged","missing","progress"],t:"Coverage of verified polling stations",h:"#coverage",a:()=>S?`${S.coverage.verified_pct}% of stations verified`:""},
+ {k:["national","drill","drill-down","breakdown"],t:"Drill-down by county, constituency and ward",h:"#drilldown"},
+ {k:["station","stations","polling","centre","center"],t:"Browse counties, constituencies, wards and polling stations",h:"#areas",a:()=>GSUM?`${fmt(GSUM.stations)} polling stations in ${fmt(GSUM.wards)} wards`:""},
+ {k:["candidate","candidates","party","parties","ballot"],t:"Presidential candidates",h:"#results"}
+];
+function topicHits(q){const ts=q.toLowerCase().split(/\s+/).filter(Boolean);
+ return TOPICS.filter(t=>ts.some(w=>w.length>2&&t.k.some(k=>k==w||(w.length>3&&(k.startsWith(w)||w.startsWith(k))))||t.k.includes(w))).slice(0,4)}
+async function fetchSearch(q){const x=await fetch("/api/public/search?q="+enc(q));if(!x.ok)throw new Error(x.status);return x.json()}
+const areaVotes=(lv,rec)=>{if(!S)return null;const key=lv=="ward"?`${rec.name} (${rec.constituency})`:rec.name;return S.tally[lv]&&S.tally[lv][key]||null};
+function tagFor(st){return `<span class="tag s-${esc(st)}">${esc(st)}</span>`}
+async function search(scroll){const q=$("q").value.trim(),my=++SQ;
+ if(!q){RES=null;$("res").innerHTML='<div class="mut">Type a county, constituency, ward, station name or code, presidential candidate or a keyword.</div>';$("stn").innerHTML="";return}
  $("res").innerHTML='<div class="mut">Searching…</div>';
- let r;try{const x=await fetch("/api/public/stations?limit=50&q="+encodeURIComponent(q));if(!x.ok)throw 0;r=await x.json()}catch(e){$("res").innerHTML='<div class="mut">Search failed. Check your connection and try again.</div>';return}
- if(!r.length){$("res").innerHTML='<div class="mut">No polling stations match "'+esc(q)+'".</div>';return}
- $("res").innerHTML=(r.length>=50?'<div class="mut">Showing the first 50 matches. Add more words to narrow the search.</div>':"")+r.map(s=>`<div><a href="#" data-c="${esc(s.code)}">${esc(s.code)}</a> ${esc(s.name)} <span class="mut">${esc(s.ward)}, ${esc(s.constituency)}, ${esc(s.county)}</span></div>`).join("");
- document.querySelectorAll("#res [data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();station(a.dataset.c)})}
+ let r;try{r=await fetchSearch(q)}catch(e){if(my==SQ)$("res").innerHTML='<div class="mut">Search failed. Check your connection and try again.</div>';return}
+ if(my!==SQ)return;
+ RES=r;renderSearch(r,q);
+ if(scroll)$("search").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function renderSearch(r,q){
+ const tp=topicHits(q),n=r.counties.length+r.constituencies.length+r.wards.length+r.candidates.length+r.stations.length+tp.length;
+ if(!n){$("res").innerHTML=`<div class="mut">Nothing matches “${esc(q)}”. Try a county such as Kisumu, a ward, a station name or code, a candidate's name, or a keyword like turnout.</div>`;return}
+ const grp=(title,count,body)=>count?`<div class="sgroup"><h3>${title} <span class="mut">${count}</span></h3>${body}</div>`:"";
+ const rowsT=(head,rs)=>`<div class="scroll"><table class="clk"><thead><tr>${head.map((h,i)=>`<th${i>0&&h[0]=="#"?' class="n"':""}>${esc(h.replace(/^#/,""))}</th>`).join("")}</tr></thead><tbody>${rs.join("")}</tbody></table></div>`;
+ let h="";
+ h+=grp("Topics",tp.length,`<div class="topics">${tp.map(t=>`<a class="topic" href="${t.h}"><b>${esc(t.t)}</b>${t.a&&t.a()?`<span class="mut">${esc(t.a())}</span>`:""}</a>`).join("")}</div>`);
+ h+=grp("Presidential candidates",r.candidates.length,rowsT(["Candidate","Party","#Ballot no."],r.candidates.map((c,i)=>`<tr class="go" data-t="candidate" data-i="${i}"><td>${esc(c.name)}</td><td>${esc(c.party||"")}</td><td class="n">${c.ballot_order}</td></tr>`)));
+ h+=grp("Counties",r.counties.length,rowsT(["County","#Registered voters","#Constituencies","#Wards","#Stations"],r.counties.map((c,i)=>`<tr class="go" data-t="county" data-i="${i}"><td>${esc(c.name)}${c.special?' <span class="tag">special area</span>':""}</td><td class="n">${fmt(c.registered_voters)}</td><td class="n">${fmt(c.constituencies)}</td><td class="n">${fmt(c.wards)}</td><td class="n">${fmt(c.stations)}</td></tr>`)));
+ h+=grp("Constituencies",r.constituencies.length,rowsT(["Constituency","County","#Registered voters","#Wards","#Stations"],r.constituencies.map((c,i)=>`<tr class="go" data-t="constituency" data-i="${i}"><td>${esc(c.name)}</td><td>${esc(c.county)}</td><td class="n">${fmt(c.registered_voters)}</td><td class="n">${fmt(c.wards)}</td><td class="n">${fmt(c.stations)}</td></tr>`)));
+ h+=grp("Wards",r.wards.length,rowsT(["Ward","Constituency","County","#Registered voters","#Stations"],r.wards.map((w,i)=>`<tr class="go" data-t="ward" data-i="${i}"><td>${esc(w.name)}</td><td>${esc(w.constituency)}</td><td>${esc(w.county)}</td><td class="n">${fmt(w.registered_voters)}${ESTTAG(w.basis)}</td><td class="n">${fmt(w.stations)}</td></tr>`)));
+ h+=grp("Polling stations",r.stations_total,(r.stations_total>r.stations.length?`<div class="mut">Showing the first ${r.stations.length} of ${fmt(r.stations_total)} matches. Add more words to narrow the search.</div>`:"")+rowsT(["Code","Station","Ward","Constituency","County","Status"],r.stations.map((s,i)=>`<tr class="go" data-t="station" data-i="${i}"><td class="mut">${esc(s.code)}</td><td>${esc(s.name)}</td><td>${esc(s.ward)}</td><td>${esc(s.constituency)}</td><td>${esc(s.county)}</td><td>${tagFor(s.status)}</td></tr>`)));
+ $("res").innerHTML=h;
+ $("res").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>openResult(tr.dataset.t,+tr.dataset.i));
+}
+function openResult(t,i){const r=RES;if(!r)return;
+ const rec={county:r.counties,constituency:r.constituencies,ward:r.wards,station:r.stations,candidate:r.candidates}[t][i];
+ if(t=="station")station(rec.code,"stn");else if(t=="candidate")candDetail(rec);else areaDetail(t,rec);
+ $("stn").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function resultTable(a){
+ const cs=cands(),tv=a.total_valid||0;
+ return `<div class="scroll"><table><tr><th>Candidate</th><th class="n">Verified votes</th><th class="n">Share of valid</th></tr>`+cs.slice().sort((x,y)=>(a.candidates[y.id]||0)-(a.candidates[x.id]||0)).map(c=>{const v=a.candidates[c.id]||0;return `<tr><td><span class="sw" style="background:${col(c.i)}"></span> ${esc(c.name)}<div class="mut">${esc(c.party)}</div></td><td class="n">${fmt(v)}</td><td class="n">${tv?(100*v/tv).toFixed(2)+"%":"—"}</td></tr>`}).join("")+`<tr><td>Total valid</td><td class="n">${fmt(a.total_valid)}</td><td></td></tr><tr><td>Rejected</td><td class="n">${fmt(a.rejected)}</td><td></td></tr></table></div>`;
+}
+function areaDetail(t,rec){
+ const a=areaVotes(t,rec),v=a?a.stations_verified:0,tot=rec.stations||0,l=a&&a.total_valid>0?leader(a):null;
+ const path=t=="county"?"County":t=="constituency"?`Constituency · ${esc(rec.county)} County`:`Ward · ${esc(rec.constituency)}, ${esc(rec.county)} County`;
+ const stats=[["Registered voters",fmt(rec.registered_voters)+ESTTAG(rec.basis),t=="ward"&&rec.basis=="estimated"?"estimate, IEBC register 8 Dec 2026":(rec.basis=="2017"?"2017 register":"IEBC, 8 Dec 2026")]];
+ if(t=="county")stats.push(["Constituencies",fmt(rec.constituencies)],["Wards",fmt(rec.wards)]);if(t=="constituency")stats.push(["Wards",fmt(rec.wards)]);
+ stats.push(["Polling stations",fmt(rec.stations)],["Verified stations",`${fmt(v)} / ${fmt(tot)}`]);
+ $("stn").innerHTML=`<hr><div class="detail"><div class="eyebrow">${path}</div><h3 style="font-size:20px;margin:2px 0 8px">${esc(rec.name)}</h3>
+ <div class="statrow plain" style="margin-top:8px">${stats.map(([k,b,n])=>`<div><b>${b}</b><span>${k}</span>${n?`<em>${esc(n)}</em>`:""}</div>`).join("")}</div>
+ <h3 style="margin-top:16px">Verified presidential results</h3>
+ ${a&&a.total_valid>0?`<div class="mut" style="margin-bottom:4px">${l?esc(l.name)+" has the most verified votes so far. ":""}Based on ${fmt(v)} of ${fmt(tot)} polling stations verified.</div>${resultTable(a)}`:`<div class="mut">No verified results for this ${t} yet. They appear as polling-station forms are verified.</div>`}
+ <div class="row" style="margin-top:12px"><button type="button" id="dOpen">${t=="ward"?"Show polling stations":t=="constituency"?"Show wards":"Show constituencies"}</button></div></div>`;
+ $("dOpen").onclick=async()=>{
+  try{ if(t=="county")await brCounty(rec.name);
+   else if(t=="constituency"){BR.county=rec.county;await brConst(rec.name)}
+   else{BR.county=rec.county;BR.constituency=rec.constituency;await brWard(rec.name)}
+   $("areas").scrollIntoView({behavior:"smooth"})}catch(e){toast("Could not open that area",true)}};
+}
+function candDetail(c){
+ const x=cands().find(k=>String(k.id)==String(c.id))||{i:0,name:c.name,party:c.party,id:c.id};
+ const nat=S&&S.tally?S.tally.national:null,v=nat?((nat.candidates||{})[x.id]||0):0,tv=nat?nat.total_valid:0;
+ const main=GEO.filter(g=>!g.special),cty=S?S.tally.county:{};
+ const rows=main.map(g=>({g,a:cty[g.name]})).filter(o=>o.a&&o.a.total_valid>0);
+ const led=rows.filter(o=>{const l=leader(o.a);return l&&String(l.id)==String(x.id)}).length;
+ const top=rows.map(o=>({n:o.g.name,v:o.a.candidates[x.id]||0,p:100*(o.a.candidates[x.id]||0)/o.a.total_valid})).sort((p,q)=>q.v-p.v).slice(0,5);
+ $("stn").innerHTML=`<hr><div class="detail"><div class="eyebrow">Presidential candidate · ballot no. ${c.ballot_order}</div>
+ <div class="cand" style="border:0"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(c.name)}</span><div class="mut">${esc(c.party||"")}</div></div><div class="vt"><b>${nat&&tv?fmt(v):"—"}</b><div class="mut">${nat&&tv?(100*v/tv).toFixed(2)+"% of valid votes":"no verified votes yet"}</div></div></div>
+ ${rows.length?`<div class="statrow plain"><div><b>${led}</b><span>Counties with most votes</span></div><div><b>${rows.length}</b><span>Counties with verified results</span></div></div>
+ <h3 style="margin-top:14px">Strongest counties so far</h3><div class="scroll"><table><tr><th>County</th><th class="n">Verified votes</th><th class="n">Share of county</th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${fmt(o.v)}</td><td class="n">${o.p.toFixed(2)}%</td></tr>`).join("")}</table></div>`:`<div class="mut" style="margin-top:8px">Results for this candidate appear as polling-station forms are verified.</div>`}
+ <div class="row" style="margin-top:12px"><a href="#results"><button type="button" class="sec">See full results</button></a></div></div>`;
+}
+/* top-bar search with suggestions */
+let sugT=null,SUG=null;
+function sugItems(r,q){const it=[];
+ r.candidates.slice(0,2).forEach((c,i)=>it.push({t:"candidate",i,l:c.name,s:"Candidate"+(c.party?" · "+c.party:"")}));
+ r.counties.slice(0,3).forEach((c,i)=>it.push({t:"county",i,l:c.name,s:"County · "+fmt(c.registered_voters)+" voters"}));
+ r.constituencies.slice(0,3).forEach((c,i)=>it.push({t:"constituency",i,l:c.name,s:"Constituency · "+c.county}));
+ r.wards.slice(0,3).forEach((w,i)=>it.push({t:"ward",i,l:w.name,s:"Ward · "+w.constituency+", "+w.county}));
+ r.stations.slice(0,3).forEach((x,i)=>it.push({t:"station",i,l:x.name,s:"Station "+x.code+" · "+x.ward}));
+ topicHits(q).slice(0,2).forEach(t=>it.push({t:"topic",h:t.h,l:t.t,s:"Topic"}));
+ return it.slice(0,9)}
+function closeSug(){$("sug").hidden=true;$("tq").setAttribute("aria-expanded","false")}
+async function suggest(v){let r;try{r=await fetchSearch(v)}catch(e){return}
+ if($("tq").value.trim()!==v)return;SUG=r;const it=sugItems(r,v);
+ if(!it.length){$("sug").innerHTML=`<div class="sug-empty">No match yet. Press Enter to search everything.</div>`}
+ else $("sug").innerHTML=it.map((x,n)=>`<button type="button" role="option" class="sug-i" data-n="${n}"><b>${esc(x.l)}</b><span>${esc(x.s)}</span></button>`).join("")+`<button type="button" class="sug-all" id="sugAll">See all results for “${esc(v)}”</button>`;
+ $("sug").hidden=false;$("tq").setAttribute("aria-expanded","true");
+ $("sug").querySelectorAll(".sug-i").forEach(b=>b.onclick=()=>{const x=it[+b.dataset.n];closeSug();
+  if(x.t=="topic"){location.hash=x.h;return}
+  $("q").value=v;RES=SUG;renderSearch(RES,v);$("search").scrollIntoView({behavior:"smooth",block:"start"});openResult(x.t,x.i)});
+ const all=$("sugAll");if(all)all.onclick=()=>{closeSug();$("q").value=v;search(true)};
+}
+$("tq").oninput=()=>{clearTimeout(sugT);const v=$("tq").value.trim();if(v.length<2){closeSug();return}sugT=setTimeout(()=>suggest(v),250)};
+$("hform").onsubmit=e=>{e.preventDefault();closeSug();$("q").value=$("tq").value.trim();search(true)};
+$("tq").onkeydown=e=>{if(e.key=="Escape")closeSug()};
+document.addEventListener("click",e=>{if(!e.target.closest("#hform"))closeSug()});
+let qt=null;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>search(false),300)};
+$("go").onclick=()=>search(false);$("q").onkeydown=e=>{if(e.key=="Enter"){clearTimeout(qt);search(false)}};
 async function station(c,target="stn"){const s=await (await fetch("/api/public/stations/"+encodeURIComponent(c))).json(),v=s.values;
  $(target).innerHTML=`<hr><b>${esc(s.station.code)} ${esc(s.station.name)}</b> <span class="tag">${esc(s.status)}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>
  <div class="mut">${esc(s.station.ward)}, ${esc(s.station.constituency)}, ${esc(s.station.county)} · ${fmt(s.station.registered_voters)} registered voters</div>
  <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${esc(cname(id))}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${esc(s.verified_at||"")}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
  <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
-$("go").onclick=search;$("q").onkeydown=e=>e.key=="Enter"&&search();
 /* ---------- start ---------- */
 (async()=>{
  try{CANDS=await (await fetch("/api/public/candidates")).json()}catch(e){}

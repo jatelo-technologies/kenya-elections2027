@@ -79,3 +79,38 @@ def test_search_matches_county_and_multiple_words(client):
     assert len(client.get("/api/public/stations?q=K1").json()) == 3          # county name
     assert [r["code"] for r in client.get("/api/public/stations?q=station 3 W2").json()] == ["S3"]
     assert client.get("/api/public/stations?q=nothing-here").json() == []
+
+
+def test_current_iebc_headline_figures_and_county_totals(client):
+    """Once the 47 counties are present, headline numbers come from the IEBC 8 Dec 2026 register."""
+    from app.services import reference2026 as r
+    rows = []
+    for i, (key, o) in enumerate(r.counties().items()):
+        rows.append(PollingStation(code=f"{i + 1:03d}0000000000", name="s", ward=f"w{i}", constituency=f"c{i}",
+                                   county=key, registered_voters=1))
+    with SessionLocal() as db:
+        db.query(PollingStation).delete()
+        db.add_all(rows)
+        db.commit()
+    s = client.get("/api/public/geo/summary").json()
+    assert s["registered_voters"] == 25_442_749 and s["registered_as_at"] == "8 December 2026"
+    assert s["counties"] == 47 and s["constituencies"] == 290 and s["stations"] == 46_096
+    nairobi = [c for c in client.get("/api/public/geo/counties").json() if c["name"] == "nairobicity"][0]
+    assert nairobi["registered_voters"] == 2_690_221 and nairobi["stations"] == 3_643
+
+
+def test_reference_file_matches_published_totals():
+    from app.services import reference2026 as r
+    c = r.counties()
+    assert len(c) == 47
+    assert sum(x["constituencies"] for x in c.values()) == 290
+    assert sum(x["stations"] for x in c.values()) == 46_096
+    assert sum(x["registered_voters"] for x in c.values()) == 25_425_975
+
+
+def test_landing_page_order_and_removed_items(client):
+    page = client.get("/").text
+    assert page.index('id="candidates"') < page.index('id="countdown"') < page.index('id="results"')
+    low = page.lower()
+    assert "add to calendar" not in low and "candidate names are placeholders" not in low and "resnote" not in low
+    assert "counting has not started" not in low and 'class="tag ph"' not in low

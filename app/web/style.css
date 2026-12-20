@@ -108,3 +108,5 @@ header:not(.top){padding:14px 20px;border-bottom:1px solid var(--line);backgroun
 main:not(.wrap){max-width:1100px;margin:0 auto;padding:20px}
 @media(max-width:520px){main:not(.wrap){padding:12px}}
 @media(max-width:600px){.cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pb{padding:9px 10px 11px}.pb h3{font-size:14px}.pb .mut{font-size:12px}.hero .cd b{font-size:clamp(24px,9vw,40px)}}
+.hero-grid.live{grid-template-columns:1fr}
+[hidden]{display:none!important}

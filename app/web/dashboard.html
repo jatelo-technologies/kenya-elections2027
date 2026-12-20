@@ -1,28 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kenya General Election 2027 | Verified polling-station tally</title>
-<meta name="description" content="Presidential candidates, election countdown, registered voters, polling stations and results verified from polling-station forms for the Kenya General Election on 10 August 2027.">
+<meta name="description" content="Presidential election results, election countdown, registered voters, polling stations and results verified from polling-station forms for the Kenya General Election on 10 August 2027.">
 <meta property="og:title" content="Kenya General Election 2027: verified tally"><meta property="og:description" content="Results counted only from double-checked polling-station forms."><meta property="og:type" content="website">
 <link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body id="top">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap hbar"><a class="brand" href="#top"><img src="/static/icons/icon-192.png" alt="" width="36" height="36"><span><b>Kenya Election 2027</b><small>Verified polling-station tally</small></span></a>
-<nav class="menu" aria-label="Sections"><a href="#candidates">Candidates</a><a href="#countdown">Countdown</a><a href="#results">Results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a></nav></div></header>
+<nav class="menu" aria-label="Sections"><a href="#countdown">Countdown</a><a href="#results">Results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a></nav></div></header>
 <main id="main" class="wrap">
-
-<section class="card" id="candidates" aria-labelledby="pcTitle">
- <div class="sechead"><div><h2 id="pcTitle">Presidential candidates</h2><div class="mut" id="candHint">Listed in ballot order.</div></div><button class="sec" id="photoMode" type="button">Manage photos</button></div>
- <div class="cgrid" id="candGrid" aria-live="polite"></div>
- <input type="file" id="pf" accept="image/jpeg,image/png,image/webp" hidden>
-</section>
-
-<section class="card hero" id="countdown" aria-labelledby="cdTitle">
- <div class="hero-grid">
-  <div class="hero-l"><div class="eyebrow" id="cdEyebrow">Countdown</div><h2 id="cdTitle">Kenya General Election 2027</h2><div class="mut" id="cdDate"></div>
-   <div class="cd" role="timer" aria-live="off"><div><b id="cdD">--</b><span>Days</span></div><div><b id="cdH">--</b><span>Hours</span></div><div><b id="cdM">--</b><span>Minutes</span></div><div><b id="cdS">--</b><span>Seconds</span></div></div>
-   <div class="mut" id="cdNote"></div></div>
-  <div class="statrow" id="geoStats" aria-label="Kenya at a glance"></div>
- </div>
- <div class="mut src" id="geoSrc"></div>
-</section>
 
 <section class="card" id="results" aria-labelledby="resTitle">
  <div class="sechead"><h2 id="resTitle">Presidential election results</h2><span class="badge" title="Counted only from polling-station result forms that have been double-checked">Verified · Unofficial</span></div>
@@ -40,6 +24,16 @@
  <div class="mut" id="tilesSp" style="margin-top:10px"></div>
  <div class="tiles" id="tilesSpecial"></div>
 </section>
+<section class="card hero" id="countdown" aria-labelledby="cdTitle">
+ <div class="hero-grid">
+  <div class="hero-l" id="cdBlock"><div class="eyebrow" id="cdEyebrow">Countdown</div><h2 id="cdTitle">Kenya General Election 2027</h2><div class="mut" id="cdDate"></div>
+   <div class="cd" role="timer" aria-live="off"><div><b id="cdD">--</b><span>Days</span></div><div><b id="cdH">--</b><span>Hours</span></div><div><b id="cdM">--</b><span>Minutes</span></div><div><b id="cdS">--</b><span>Seconds</span></div></div>
+   <div class="mut" id="cdNote"></div></div>
+  <div class="statrow" id="geoStats" aria-label="Kenya at a glance"></div>
+ </div>
+ <div class="mut src" id="geoSrc"></div>
+</section>
+
 
 <div class="cols">
 <section class="card"><div class="sechead"><h2>Coverage</h2><span class="mut" id="meta"></span></div>
@@ -67,9 +61,6 @@
 </main>
 <footer class="foot"><div class="wrap"><div id="label">Verified from polling-station result forms.</div><div>Registered-voter figures follow the IEBC interim register. Results are counted only from double-checked polling-station forms and are not the IEBC declaration.</div></div></footer>
 
-<dialog id="dlg" aria-labelledby="dlgT"><form id="lform"><h2 id="dlgT">Administrator sign in</h2><p class="mut">Sign in to upload candidate photos.</p>
-<label>Username<input id="lu" autocomplete="username" required></label><label>Password<input id="lp" type="password" autocomplete="current-password" required></label><label>2FA code (if enabled)<input id="lt" inputmode="numeric" autocomplete="one-time-code"></label>
-<div class="lerr" id="lerr" role="alert"></div><div class="row" style="justify-content:flex-end"><button class="sec" type="button" id="lcancel">Cancel</button><button type="submit">Sign in</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -96,42 +87,6 @@ const SIL='<svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="32" cy="28" r
 const avatar=(c,cls)=>{const u=photoUrl(c);return u?`<img class="${cls}" src="${u}" alt="${esc(c.name)}" loading="lazy">`:`<span class="${cls} noimg">${SIL}</span>`};
 async function loadPhotos(){try{const r=await fetch("/api/public/candidate-photos");if(r.ok)PH=await r.json()}catch(e){}}
 function toast(m,bad){const t=$("toast");t.textContent=m;t.className="show"+(bad?" bad":"");clearTimeout(toast.t);toast.t=setTimeout(()=>t.className="",4200)}
-function renderCands(){
- const cs=cands();
- $("candGrid").innerHTML=cs.map(c=>{const s=slotOf(c),has=!!photoUrl(c);
-  return `<article class="pc"><div class="pph">${avatar(c,"pimg")}<span class="bn" title="Ballot position">${s}</span>${EDIT?`<div class="pact"><button type="button" data-up="${s}">${has?"Change photo":"Upload photo"}</button>${has?`<button type="button" class="sec" data-rm="${s}">Remove</button>`:""}</div>`:""}</div><div class="pb"><h3>${esc(c.name)}</h3><div class="mut">${esc(c.party)}</div></div></article>`}).join("");
- $("candGrid").querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{pickSlot=+b.dataset.up;$("pf").value="";$("pf").click()});
- $("candGrid").querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>removePhoto(+b.dataset.rm));
- $("photoMode").textContent=EDIT?"Done":"Manage photos";$("photoMode").className=EDIT?"":"sec";
- $("candHint").textContent=EDIT?"Choose Upload photo on a candidate. JPG, PNG or WebP, up to 8 MB; portraits are cropped to portrait.":"Listed in ballot order.";
-}
-async function adminCall(url,opt){
- const r=await fetch(url,{...opt,headers:{Authorization:"Bearer "+localStorage.ke_tok}});
- if(r.status===401||r.status===403){localStorage.removeItem("ke_tok");localStorage.removeItem("ke_role");EDIT=false;renderCands();throw new Error("Your session has ended. Sign in again.")}
- const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Request failed ("+r.status+")");return j;
-}
-async function refreshPhotos(){await loadPhotos();renderCands();renderResults()}
-async function uploadPhoto(file){
- if(!file)return;
- if(!/^image\//.test(file.type)){toast("Choose an image file (JPG, PNG or WebP).",1);return}
- if(file.size>8*1024*1024){toast("That photo is over 8 MB. Choose a smaller one.",1);return}
- const fd=new FormData();fd.append("file",file);
- try{toast("Uploading…");await adminCall("/api/admin/candidates/photo/"+pickSlot,{method:"POST",body:fd});await refreshPhotos();toast("Photo saved.")}catch(e){toast(e.message,1)}
-}
-async function removePhoto(s){
- if(!confirm("Remove this candidate's photo?"))return;
- try{await adminCall("/api/admin/candidates/photo/"+s,{method:"DELETE"});await refreshPhotos();toast("Photo removed.")}catch(e){toast(e.message,1)}
-}
-$("pf").onchange=e=>uploadPhoto(e.target.files[0]);
-$("photoMode").onclick=()=>{if(EDIT){EDIT=false;renderCands();return}if(isAdmin()){EDIT=true;renderCands()}else{$("lerr").textContent="";$("dlg").showModal();$("lu").focus()}};
-$("lcancel").onclick=()=>$("dlg").close();
-$("lform").onsubmit=async e=>{e.preventDefault();$("lerr").textContent="";
- try{const r=await fetch("/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("lu").value.trim(),password:$("lp").value,totp:$("lt").value.trim()||null})});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Sign-in failed");
-  if(j.role!=="admin"){throw new Error("Only administrators can manage candidate photos.")}
-  localStorage.ke_tok=j.token;localStorage.ke_role=j.role;$("lp").value="";$("lt").value="";$("dlg").close();EDIT=true;renderCands();
- }catch(err){$("lerr").textContent=err.message}};
-
 /* ---------- countdown ---------- */
 const now=()=>Date.now()+skew;
 function when(iso,opt){return new Date(iso).toLocaleString("en-KE",{timeZone:EAT,...opt})}
@@ -142,6 +97,7 @@ function tick(){
  if(t>=open&&t<close){target=close;eyebrow="Voting is under way";note="Polls close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT. Counting begins at the polling stations as soon as they close."}
  else if(t>=close){target=t;eyebrow="Polls have closed";note="Results appear below as each polling-station form is verified."}
  else note="Polls open at "+when(open,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT and close at "+when(close,{hour:"2-digit",minute:"2-digit",hour12:false})+" EAT.";
+ if(t>=open){$("cdBlock").hidden=true;document.querySelector("#countdown .hero-grid").classList.add("live");const m=document.querySelector('.menu a[href="#countdown"]');if(m)m.hidden=true;return}
  let s=Math.max(0,Math.floor((target-t)/1000));
  const d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;
  const p=n=>String(n).padStart(2,"0");
@@ -219,7 +175,7 @@ function renderTiles(cs,none){
 async function load(){
  const r=await fetch("/api/public/snapshot");
  if(!r.ok){S=null;$("meta").textContent="No snapshot published yet";renderResults();brRender();return}
- S=await r.json();$("label").textContent=S.label;renderCands();
+ S=await r.json();$("label").textContent=S.label;
  const c=S.coverage,t=c.total_stations||1;
  $("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
  $("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
@@ -306,7 +262,7 @@ $("go").onclick=search;$("q").onkeydown=e=>e.key=="Enter"&&search();
 /* ---------- start ---------- */
 (async()=>{
  try{CANDS=await (await fetch("/api/public/candidates")).json()}catch(e){}
- await loadPhotos();renderCands();
+ await loadPhotos();
  await Promise.all([loadConfig(),loadGeo()]);
  brHome();await load();setInterval(load,30000);
 })();

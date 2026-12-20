@@ -110,7 +110,7 @@ def test_reference_file_matches_published_totals():
 
 def test_landing_page_order_and_removed_items(client):
     page = client.get("/").text
-    assert page.index('id="candidates"') < page.index('id="countdown"') < page.index('id="results"')
+    assert page.index('id="results"') < page.index('id="countdown"') and 'id="candidates"' not in page
     low = page.lower()
     assert "add to calendar" not in low and "candidate names are placeholders" not in low and "resnote" not in low
     assert "counting has not started" not in low and 'class="tag ph"' not in low

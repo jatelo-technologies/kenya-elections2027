@@ -93,3 +93,11 @@ def test_public_candidate_list_and_no_top_banner(client):
     assert client.get("/api/public/candidates").json()[0]["ballot_order"] == 1
     page = client.get("/").text
     assert 'class="banner"' not in page and 'id="results"' in page
+
+
+def test_dashboard_footer_and_no_disclaimer(client):
+    page = client.get("/").text
+    assert "Free, fair, credible and transparent elections 2027" in page
+    low = page.lower()
+    for gone in ("unofficial", "interim register", "2017 station register", "not the iebc declaration", "est.</span>"):
+        assert gone not in low, gone

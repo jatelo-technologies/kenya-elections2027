@@ -151,3 +151,5 @@ section[id]{scroll-margin-top:92px}
 .herobar .statrow .big b{font-size:clamp(28px,3.2vw,44px)}
 .herobar .cd div{background:var(--bg);border:1px solid var(--line);border-radius:12px}
 @media(max-width:520px){.herobar .cd{gap:6px}.herobar .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.foot .slogan{text-align:center;font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--fg)}

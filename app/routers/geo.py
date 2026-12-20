@@ -137,7 +137,7 @@ def geo_stations(county: str = "", constituency: str = "", ward: str = "", q: st
         Flag.resolved_at.is_(None), Flag.station_code.in_([s.code for s, _ in rows])))) if rows else set()
     return {"total": total, "limit": limit, "offset": offset,
             "items": [{"code": s.code, "name": s.name, "ward": s.ward, "constituency": s.constituency,
-                       "county": s.county, "registered_voters": s.registered_voters,
+                       "county": s.county,
                        "status": "FLAGGED" if s.code in flagged else (st or "MISSING")} for s, st in rows]}
 
 
@@ -206,7 +206,7 @@ def search_everything(q: str = "", db: Session = Depends(get_db)):
     for s_, st in db.execute(select(PS, StationResult.status).outerjoin(StationResult, StationResult.station_code == PS.code)
                              .where(*cond).order_by(PS.code).limit(25)):
         out["stations"].append({"code": s_.code, "name": s_.name, "ward": s_.ward, "constituency": s_.constituency,
-                                "county": s_.county, "registered_voters": s_.registered_voters, "status": st or "MISSING"})
+                                "county": s_.county, "status": st or "MISSING"})
 
     # presidential candidates (name or party)
     for c in db.scalars(select(Candidate).where(Candidate.race == settings.race,

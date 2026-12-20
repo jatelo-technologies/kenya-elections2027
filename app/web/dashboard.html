@@ -20,7 +20,7 @@
 <main id="main" class="wrap">
 
 <section class="card" id="results" aria-labelledby="resTitle">
- <div class="sechead"><h2 id="resTitle">Presidential election results</h2><span class="badge" title="Counted only from polling-station result forms that have been double-checked">Verified · Unofficial</span></div>
+ <div class="sechead"><h2 id="resTitle">Presidential election results</h2><span class="badge" title="Counted only from polling-station result forms that have been double-checked">Verified</span></div>
  <div class="mut" id="resMeta" style="margin:4px 0 8px">Loading…</div>
  <div class="meter" id="resMeter" aria-hidden="true"></div>
  <div id="resCands" style="margin-top:6px"></div>
@@ -65,7 +65,7 @@
 <div class="row" style="margin:10px 0"><input id="q" type="search" placeholder="Type a name, code or keyword" aria-label="Search" style="flex:1;min-width:220px"><button id="go" type="button">Search</button></div>
 <div id="res"></div><div id="stn" aria-live="polite"></div></section>
 </main>
-<footer class="foot"><div class="wrap"><div id="label">Verified from polling-station result forms.</div><div>Registered-voter figures for counties and constituencies are from the IEBC interim register of voters as at 8 December 2026; ward figures marked “est.” are estimates until IEBC’s ward file is loaded, and polling-station figures are from the 2017 station register. Results are counted only from double-checked polling-station forms and are not the IEBC declaration.</div></div></footer>
+<footer class="foot"><div class="wrap"><div class="slogan">Free, fair, credible and transparent elections 2027</div></div></footer>
 
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -116,7 +116,7 @@ async function loadConfig(){
  if(c&&c.server_time)skew=Date.parse(c.server_time)-Date.now();
  $("cdTitle").textContent=CFG.election_name;
  $("cdDate").textContent=when(CFG.election_opens_at,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- if(c&&c.label)$("label").textContent=c.label;
+ 
  tick();setInterval(tick,1000);
 }
 
@@ -129,7 +129,7 @@ async function loadGeo(){
   .map(([a,b,c,big])=>`<div${big?' class="big"':""}><b>${fmt(b)}</b><span>${a}</span>${c?`<em>${esc(c)}</em>`:""}</div>`).join("");
  GSUM=g;
  const wo=g.wards_official||0;
- $("areaSrc").textContent=g.registered_as_at?`County and constituency totals are IEBC's register of voters as at ${g.registered_as_at}. `+(wo?`${fmt(wo)} wards use IEBC's published ward figure; the other wards show an estimate (marked “est.”) that adds up to IEBC's constituency total. `:`Ward figures are estimates (marked “est.”) that add up to IEBC's constituency total. `)+`Polling-station figures come from the 2017 station register until IEBC publishes the 2027 station list.`:"";
+ $("areaSrc").textContent=g.registered_as_at?`County and constituency totals are IEBC's register of voters as at ${g.registered_as_at}. `+(wo?`Ward figures are shown for the ${fmt(wo)} wards in IEBC's ward file; the rest appear once that file is loaded.`:`Ward figures appear once IEBC's ward file is loaded.`):"";
  renderResults();brRender();
 }
 
@@ -147,7 +147,7 @@ function renderResults(){
  $("resCands").innerHTML=order.map(x=>{const v=votes(x),p=tv?100*v/tv:0;
   return `<div class="cand"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(x.name)}</span>${lead&&lead.id==x.id?' <span class="tag lead">Most votes so far</span>':""}<div class="mut">${esc(x.party)}</div></div>
   <div class="vt"><b>${none?"—":fmt(v)}</b><div class="mut">${none?"—":p.toFixed(2)+"%"}</div></div><div class="track"><i style="width:${p}%;background:${col(x.i)}"></i></div></div>`}).join("");
- $("resSum").innerHTML=[["Total valid",nat&&!none?fmt(nat.total_valid):"—"],["Rejected",nat&&!none?fmt(nat.rejected):"—"],["Total cast",nat&&!none?fmt(nat.total_cast):"—"],["Turnout (verified stations)",nat&&nat.turnout_pct!=null?nat.turnout_pct+"%":"—"],["Registered (verified stations)",nat&&!none?fmt(nat.registered):"—"]]
+ $("resSum").innerHTML=[["Total valid",nat&&!none?fmt(nat.total_valid):"—"],["Rejected",nat&&!none?fmt(nat.rejected):"—"],["Total cast",nat&&!none?fmt(nat.total_cast):"—"],["Turnout (verified stations)",nat&&nat.turnout_pct!=null?nat.turnout_pct+"%":"—"]]
   .map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("");
  renderThresholds(cs,nat,none);renderTiles(cs,none);
 }
@@ -181,7 +181,7 @@ function renderTiles(cs,none){
 async function load(){
  const r=await fetch("/api/public/snapshot");
  if(!r.ok){S=null;$("meta").textContent="No snapshot published yet";renderResults();brRender();return}
- S=await r.json();$("label").textContent=S.label;
+ S=await r.json();
  const c=S.coverage,t=c.total_stations||1;
  $("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
  $("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
@@ -203,8 +203,7 @@ function areaStat(level,name){
  const key=level=="ward"?`${name} (${BR.constituency})`:name;
  return S.tally[level]&&S.tally[level][key]||null;
 }
-const EST='<span class="est" title="Estimate: a share of IEBC\'s official constituency total, split by 2017 ward size, until IEBC\'s ward figure is loaded">est.</span>';
-const est=x=>x&&x.basis=="estimated"?" "+EST:"";
+const est=()=>"";
 async function getJSON(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()}
 async function brCounty(name){BR.level="constituency";BR.county=name;BR.constituency=BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/constituencies?county="+encodeURIComponent(name));brRender()}
 async function brConst(name){BR.level="ward";BR.constituency=name;BR.ward="";BR.f="";$("brq").value="";BR.rows=await getJSON("/api/public/geo/wards?constituency="+encodeURIComponent(name)+"&county="+encodeURIComponent(BR.county));brRender()}
@@ -229,11 +228,11 @@ function brRender(){
  $("brpager").hidden=lv!="station";
  const f=BR.f.toLowerCase();
  if(lv=="station"){
-  $("brtable").innerHTML=`<thead><tr><th>Station</th><th>Code</th><th class="n">Registered voters (2017 register)</th><th>Status</th></tr></thead><tbody>`+
-   BR.rows.map(s=>`<tr class="go" data-c="${esc(s.code)}"><td>${esc(s.name)}</td><td class="mut">${esc(s.code)}</td><td class="n">${fmt(s.registered_voters)}</td><td><span class="tag s-${esc(s.status)}">${esc(s.status)}</span></td></tr>`).join("")+"</tbody>";
+  $("brtable").innerHTML=`<thead><tr><th>Station</th><th>Code</th><th>Status</th></tr></thead><tbody>`+
+   BR.rows.map(s=>`<tr class="go" data-c="${esc(s.code)}"><td>${esc(s.name)}</td><td class="mut">${esc(s.code)}</td><td><span class="tag s-${esc(s.status)}">${esc(s.status)}</span></td></tr>`).join("")+"</tbody>";
   const a=BR.total?BR.off+1:0,b=Math.min(BR.off+PAGE,BR.total);
   $("brpos").textContent=`${fmt(a)}–${fmt(b)} of ${fmt(BR.total)}`;$("brprev").disabled=BR.off<=0;$("brnext").disabled=BR.off+PAGE>=BR.total;
-  $("brinfo").textContent="Select a station to see its verified result and form image.";$("brnote").textContent="Station figures come from the 2017 station register; IEBC has not yet published a 2027 station list.";
+  $("brinfo").textContent="Select a station to see its verified result and form image.";$("brnote").textContent="";
   $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{station(tr.dataset.c,"bstn");$("bstn").scrollIntoView({block:"nearest"})});
   return;
  }
@@ -246,8 +245,8 @@ function brRender(){
    return `<tr class="go" data-n="${esc(x.name)}"><td>${esc(x.name)}${x.special?' <span class="tag">special area</span>':""}${lv=="county"&&x.code?`<div class="mut">County code ${esc(x.code)}</div>`:""}</td>${cell(x).map((n,i,a)=>`<td class="n">${fmt(n)}${i==a.length-1?est(x):""}</td>`).join("")}
    <td><span class="mini"><i style="width:${p}%"></i></span>${fmt(v)}/${fmt(x.stations)}</td><td>${l?`<span class="sw" style="background:${col(l.i)}"></span> ${esc(l.name)}`:'<span class="mut">—</span>'}</td></tr>`}).join("")+"</tbody>";
  $("brinfo").textContent=`${fmt(list.length)} ${lv=="county"?"counties and special areas":lv=="constituency"?"constituencies":"wards"}. Select one to open it.`;
- const nEst=lv=="ward"?list.filter(x=>x.basis=="estimated").length:0;
- $("brnote").textContent=lv=="ward"&&nEst?`${nEst} of ${list.length} wards here show an estimate (“est.”) that adds up to IEBC's constituency total; the rest are IEBC's published ward figures.`:lv=="ward"?"Ward figures are IEBC's register of voters as at 8 December 2026.":lv=="constituency"?"Constituency figures are IEBC's register of voters as at 8 December 2026.":"County figures are IEBC's register of voters as at 8 December 2026.";
+ const nEst=lv=="ward"?list.filter(x=>x.registered_voters==null).length:0;
+ $("brnote").textContent=lv=="ward"&&nEst?`${nEst} of ${list.length} wards here have no figure yet because IEBC's ward file has not been loaded for them (shown as “-”).`:lv=="ward"?"Ward figures are IEBC's register of voters as at 8 December 2026.":lv=="constituency"?"Constituency figures are IEBC's register of voters as at 8 December 2026.":"County figures are IEBC's register of voters as at 8 December 2026.";
  $("brtable").querySelectorAll("tr.go").forEach(tr=>tr.onclick=()=>{const n=tr.dataset.n;lv=="county"?brCounty(n):lv=="constituency"?brConst(n):brWard(n)});
 }
 let bt=null;
@@ -258,7 +257,7 @@ $("brnext").onclick=()=>{BR.off+=PAGE;brStations()};
 /* ---------- search: counties, constituencies, wards, stations, candidates, topics ---------- */
 let SQ=0,RES=null;
 const enc=encodeURIComponent;
-const ESTTAG=b=>b=="estimated"?" "+EST:"";
+const ESTTAG=()=>"";
 const TOPICS=[
  {k:["result","results","vote","votes","tally","leading","lead","winner","president","presidential"],t:"Presidential election results",h:"#results",a:()=>S&&S.stations_included?`${fmt(S.stations_included)} polling stations verified so far`:"No results published yet; they appear as forms are verified"},
  {k:["threshold","article","138","25%","50%","half","majority"],t:"Constitutional thresholds (Article 138(4))",h:"#results"},
@@ -311,7 +310,7 @@ function resultTable(a){
 function areaDetail(t,rec){
  const a=areaVotes(t,rec),v=a?a.stations_verified:0,tot=rec.stations||0,l=a&&a.total_valid>0?leader(a):null;
  const path=t=="county"?"County":t=="constituency"?`Constituency · ${esc(rec.county)} County`:`Ward · ${esc(rec.constituency)}, ${esc(rec.county)} County`;
- const stats=[["Registered voters",fmt(rec.registered_voters)+ESTTAG(rec.basis),t=="ward"&&rec.basis=="estimated"?"estimate, IEBC register 8 Dec 2026":(rec.basis=="2017"?"2017 register":"IEBC, 8 Dec 2026")]];
+ const stats=[["Registered voters",fmt(rec.registered_voters)+ESTTAG(rec.basis),rec.registered_voters==null?"IEBC ward figure not loaded yet":"IEBC, 8 Dec 2026"]];
  if(t=="county")stats.push(["Constituencies",fmt(rec.constituencies)],["Wards",fmt(rec.wards)]);if(t=="constituency")stats.push(["Wards",fmt(rec.wards)]);
  stats.push(["Polling stations",fmt(rec.stations)],["Verified stations",`${fmt(v)} / ${fmt(tot)}`]);
  $("stn").innerHTML=`<hr><div class="detail"><div class="eyebrow">${path}</div><h3 style="font-size:20px;margin:2px 0 8px">${esc(rec.name)}</h3>
@@ -367,7 +366,7 @@ let qt=null;$("q").oninput=()=>{clearTimeout(qt);qt=setTimeout(()=>search(false)
 $("go").onclick=()=>search(false);$("q").onkeydown=e=>{if(e.key=="Enter"){clearTimeout(qt);search(false)}};
 async function station(c,target="stn"){const s=await (await fetch("/api/public/stations/"+encodeURIComponent(c))).json(),v=s.values;
  $(target).innerHTML=`<hr><b>${esc(s.station.code)} ${esc(s.station.name)}</b> <span class="tag">${esc(s.status)}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>
- <div class="mut">${esc(s.station.ward)}, ${esc(s.station.constituency)}, ${esc(s.station.county)} · ${fmt(s.station.registered_voters)} registered voters</div>
+ <div class="mut">${esc(s.station.ward)}, ${esc(s.station.constituency)}, ${esc(s.station.county)}</div>
  <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${esc(cname(id))}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${esc(s.verified_at||"")}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
  <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
 /* ---------- start ---------- */

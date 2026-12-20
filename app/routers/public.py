@@ -80,7 +80,7 @@ def station(code: str, db: Session = Depends(get_db)):
     return {
         "label": settings.public_label,
         "station": {"code": st.code, "name": st.name, "ward": st.ward, "constituency": st.constituency,
-                    "county": st.county, "registered_voters": st.registered_voters},
+                    "county": st.county},
         "status": status,
         "counted_in_tally": counted,
         "form_internally_consistent": res.internally_consistent if res else None,

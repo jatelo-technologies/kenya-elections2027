@@ -41,14 +41,20 @@ def test_constituency_and_ward_numbers_are_2026_not_2017(full):
     assert changamwe["registered_voters_2017"] != 108_677
     # every constituency in a county adds up to the IEBC county total
     assert sum(c["registered_voters"] for c in cons) == 725_361
-    # wards of a constituency always add up to the constituency figure, official or estimated
-    for county, const, total in (("Laikipia", "Laikipia West", 130_868), ("Mombasa", "Changamwe", 108_677)):
-        w = full.get(f"/api/public/geo/wards?constituency={const}&county={county}").json()
-        assert sum(x["registered_voters"] for x in w) == total
+    # wards: only IEBC's published 8 Dec 2026 figures are shown. A ward IEBC has not published has no
+    # number at all (never an estimate), so nothing public is invented or labelled "est."
     lw = {x["name"]: x for x in full.get("/api/public/geo/wards?constituency=Laikipia West&county=Laikipia").json()}
     assert lw["Marmanet"]["registered_voters"] == 29_132 and lw["Marmanet"]["basis"] == "iebc_2026"
+    official = sum(x["registered_voters"] for x in lw.values() if x["registered_voters"] is not None)
+    assert official <= 130_868  # published wards never exceed the IEBC constituency total
     ch = full.get("/api/public/geo/wards?constituency=Changamwe&county=Mombasa").json()
-    assert {x["basis"] for x in ch} == {"estimated"}
+    assert {x["basis"] for x in ch} == {"pending_iebc"} and all(x["registered_voters"] is None for x in ch)
+    assert not any(x["basis"] == "estimated" for x in lw.values())
+
+
+def test_public_api_exposes_no_2017_station_voter_counts(full):
+    st = full.get("/api/public/geo/stations?limit=1").json()["items"][0]
+    assert "registered_voters" not in st
 
 
 def test_all_47_county_totals_are_current(full):

@@ -34,6 +34,8 @@ def ward_rows(db: Session, *, county: str = "", constituency: str = "", code6s: 
     out = []
     for cty, cons, ward, code, n, v17, c6 in meta:
         rv, basis = figs[c6][ward]
+        if basis == ref.BASIS_ESTIMATE:  # IEBC has not published this ward: show nothing, not an estimate
+            rv, basis = None, "pending_iebc"
         out.append({"name": ward, "code": code[6:10], "constituency": cons, "county": cty, "stations": n,
                     "registered_voters": rv, "registered_voters_2017": v17, "basis": basis})
     return sorted(out, key=lambda r: (r["county"], r["constituency"], r["code"]))

@@ -24,7 +24,7 @@ Built from *Architecture and MVP scope, Draft v1 (December 20, 2026)*. Election 
 | Presidential results section: candidates, Article 138 threshold tracker, county map | `dashboard.html` |
 | Browse 47 counties, 290 constituencies, 1,450 wards, 40,883 polling stations | `app/routers/geo.py`, `dashboard.html` |
 | Bundled IEBC register, auto-loaded into an empty database | `app/reference/iebc_registry_2017.csv`, `app/services/registry.py` |
-| Registered voters as at 8 Dec 2026: 47 counties and 290 constituencies (IEBC), wards (IEBC where loaded, otherwise marked "est.") | `app/reference/iebc_*_2026.csv`, `app/services/reference2026.py`, `tools/import_wards_2026.py` |
+| Registered voters as at 8 Dec 2026: 47 counties and 290 constituencies (IEBC), wards (IEBC ward file, where loaded) | `app/reference/iebc_*_2026.csv`, `app/services/reference2026.py`, `tools/import_wards_2026.py` |
 | Reconciliation: source vs source, station totals vs official aggregates (report only) | `app/services/reconcile.py` |
 | Hash-chained audit log and daily digest | `app/services/audit.py` |
 | Roles, per-user accounts, optional TOTP 2FA | `app/services/auth.py` |
@@ -152,7 +152,8 @@ sample/         tiny example CSVs for the importers
   `iebc_constituencies_2026.csv`. They add up to 25,425,975; with 9,943 diaspora and 6,831 prison voters that is IEBC's national 25,442,749.
 * **Wards:** IEBC published ward totals on 16-17 December 2026 (<https://bit.ly/IEBCVR-Disaggregated>). `iebc_wards_2026.csv`
   holds the wards loaded so far (Laikipia and Bomet; each constituency's wards add up exactly to IEBC's constituency total).
-  Every other ward shows an **estimate** marked "est.": a share of IEBC's constituency total split by 2017 ward size, so wards always add up to the
-  official constituency figure. To replace the estimates with IEBC's numbers, download IEBC's ward file and run
-  `python tools/import_wards_2026.py <file>.csv`. It only accepts constituencies whose wards reconcile with IEBC's constituency total.
-* **Polling stations:** still the 2017 station register. IEBC has not published a 2027 station-level register.
+  A ward IEBC's file has not been loaded for shows **no number** ("-" on the public page); nothing is estimated. To fill them in,
+  download IEBC's ward file and run `python tools/import_wards_2026.py <file>.csv`. It only accepts constituencies whose wards
+  reconcile with IEBC's constituency total.
+* **Polling stations:** the station list and per-station voter counts come from the 2017 register. They are used internally (for the
+  turnout check and the votes-cast-cannot-exceed-registered rule) and are **not shown publicly**. IEBC has not published a 2027 station-level register.

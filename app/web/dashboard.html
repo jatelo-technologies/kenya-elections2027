@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Verified polling-station tally (unofficial)</title><link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
-<header><h1>Verified polling-station tally</h1></header>
-<div class="banner" id="label">UNOFFICIAL. Verified from polling-station result forms. This tool does not declare winners.</div>
+<header><div class="row" style="justify-content:space-between"><h1>Verified polling-station tally</h1><button class="sec" id="candbtn">Presidential candidates</button></div></header>
 <main>
+<div class="card" id="candcard" hidden><div class="row" style="justify-content:space-between"><b>Presidential candidates</b><a href="#" id="candclose">Close</a></div><div id="candlist" class="mut">Loading…</div></div>
 <div class="card"><div class="row" style="justify-content:space-between"><b>Coverage</b><span class="mut" id="meta"></span></div>
 <div class="meter" id="meter" style="margin:10px 0"></div>
 <div class="legend"><span><i class="v"></i>Verified</span><span><i class="p"></i>Pending</span><span><i class="f"></i>Flagged</span><span><i class="m"></i>Missing</span></div>
@@ -13,6 +13,7 @@
 <table id="drill"></table></div>
 <div class="card"><b>Station search</b><div class="row" style="margin:8px 0"><input id="q" placeholder="code, name, ward or constituency"><button id="go">Search</button></div>
 <div id="res"></div><div id="stn"></div></div>
+<div class="mut" id="label" style="padding:4px 2px 12px">Verified from polling-station result forms.</div>
 <div class="card mut">Open data: <a href="/api/public/export.csv">CSV</a> · <a href="/api/public/export.json">JSON</a> · <a href="/api/public/snapshot">latest snapshot</a>. Anyone can recompute the tally from the station export.</div>
 </main>
 <script>
@@ -40,5 +41,9 @@ async function station(c){const s=await (await fetch("/api/public/stations/"+c))
  <div class="split" style="margin-top:10px"><div>${v?`<table>${Object.entries(v.candidates).map(([id,n])=>`<tr><td>${S?(S.candidates.find(x=>x.id==id)||{}).name:id}</td><td class="n">${fmt(n)}</td></tr>`).join("")}<tr><td>Total valid</td><td class="n">${fmt(v.total_valid)}</td></tr><tr><td>Rejected</td><td class="n">${fmt(v.rejected)}</td></tr><tr><td>Total cast</td><td class="n">${fmt(v.total_cast)}</td></tr></table><div class="mut">Version ${s.version}, verified ${s.verified_at||""}</div>`:`<div class="mut">No verified result for this station yet.</div>`}</div>
  <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
 document.getElementById("go").onclick=search;document.getElementById("q").onkeydown=e=>e.key=="Enter"&&search();
+async function cands(){const l=await (await fetch("/api/public/candidates")).json();
+ document.getElementById("candlist").innerHTML=l.length?`<table><tr><th class="n">#</th><th>Candidate</th><th>Party</th></tr>${l.map(c=>`<tr><td class="n">${c.ballot_order}</td><td>${c.name}</td><td>${c.party||""}</td></tr>`).join("")}</table>`:"No candidates have been loaded yet."}
+document.getElementById("candbtn").onclick=()=>{const c=document.getElementById("candcard");c.hidden=!c.hidden;if(!c.hidden){cands();c.scrollIntoView({behavior:"smooth"})}};
+document.getElementById("candclose").onclick=e=>{e.preventDefault();document.getElementById("candcard").hidden=true};
 load();setInterval(load,30000);
 </script><script src="/static/pwa.js"></script></body></html>

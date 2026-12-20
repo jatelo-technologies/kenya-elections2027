@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import EvidenceItem, Flag, PollingStation, StationResult
+from ..models import Candidate, EvidenceItem, Flag, PollingStation, StationResult
 from ..services import evidence, tally
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -24,6 +24,13 @@ def latest_snapshot():
     if not p.exists():
         raise HTTPException(404, "no snapshot published yet")
     return Response(p.read_text(), media_type="application/json")
+
+
+@router.get("/candidates")
+def candidates(db: Session = Depends(get_db)):
+    """Presidential candidates in ballot order. Available before any results exist."""
+    rows = db.scalars(select(Candidate).where(Candidate.race == settings.race).order_by(Candidate.ballot_order))
+    return [{"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order} for c in rows]
 
 
 @router.get("/coverage")

@@ -2,7 +2,7 @@
 <title>Kenya 2027 election: verified polling-station tally</title><link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><div class="row" style="justify-content:space-between"><h1>Verified polling-station tally</h1><button class="sec" id="candbtn">Presidential candidates</button></div></header>
 <main>
-<nav class="jump" aria-label="Sections"><a href="#countdown">Countdown</a><a href="#results">Presidential results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a><a href="#data">Open data</a></nav>
+<nav class="jump" aria-label="Sections"><a href="#countdown">Countdown</a><a href="#results">Presidential results</a><a href="#areas">Counties &amp; stations</a><a href="#search">Station search</a></nav>
 <div class="card" id="candcard" hidden><div class="row" style="justify-content:space-between"><b>Presidential candidates</b><a href="#" id="candclose">Close</a></div><div id="candlist" class="mut">Loading…</div></div>
 
 <section class="card hero" id="countdown" aria-labelledby="cdTitle">
@@ -52,7 +52,6 @@
 <div class="card" id="search"><b>Station search</b><div class="row" style="margin:8px 0"><input id="q" placeholder="code, name, ward or constituency" aria-label="Search polling stations"><button id="go">Search</button></div>
 <div id="res"></div><div id="stn"></div></div>
 <div class="mut" id="label" style="padding:4px 2px 12px">Verified from polling-station result forms.</div>
-<div class="card mut" id="data">Open data: <a href="/api/public/export.csv">CSV</a> · <a href="/api/public/export.json">JSON</a> · <a href="/api/public/snapshot">latest snapshot</a>. Anyone can recompute the tally from the station export.</div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -239,8 +238,12 @@ $("brprev").onclick=()=>{BR.off=Math.max(0,BR.off-PAGE);brStations()};
 $("brnext").onclick=()=>{BR.off+=PAGE;brStations()};
 
 /* ---------- station search and station page (existing) ---------- */
-async function search(){const q=$("q").value,r=await (await fetch("/api/public/stations?q="+encodeURIComponent(q))).json();
- $("res").innerHTML=r.map(s=>`<div><a href="#" data-c="${esc(s.code)}">${esc(s.code)}</a> ${esc(s.name)} <span class="mut">${esc(s.ward)}, ${esc(s.constituency)}, ${esc(s.county)}</span></div>`).join("");
+async function search(){const q=$("q").value.trim();
+ if(!q){$("res").innerHTML='<div class="mut">Type a station code, station name, ward, constituency or county.</div>';return}
+ $("res").innerHTML='<div class="mut">Searching…</div>';
+ let r;try{const x=await fetch("/api/public/stations?limit=50&q="+encodeURIComponent(q));if(!x.ok)throw 0;r=await x.json()}catch(e){$("res").innerHTML='<div class="mut">Search failed. Check your connection and try again.</div>';return}
+ if(!r.length){$("res").innerHTML='<div class="mut">No polling stations match "'+esc(q)+'".</div>';return}
+ $("res").innerHTML=(r.length>=50?'<div class="mut">Showing the first 50 matches. Add more words to narrow the search.</div>':"")+r.map(s=>`<div><a href="#" data-c="${esc(s.code)}">${esc(s.code)}</a> ${esc(s.name)} <span class="mut">${esc(s.ward)}, ${esc(s.constituency)}, ${esc(s.county)}</span></div>`).join("");
  document.querySelectorAll("#res [data-c]").forEach(a=>a.onclick=e=>{e.preventDefault();station(a.dataset.c)})}
 async function station(c,target="stn"){const s=await (await fetch("/api/public/stations/"+encodeURIComponent(c))).json(),v=s.values;
  $(target).innerHTML=`<hr><b>${esc(s.station.code)} ${esc(s.station.name)}</b> <span class="tag">${esc(s.status)}</span> <span class="tag">${s.counted_in_tally?"counted in tally":"not counted"}</span>

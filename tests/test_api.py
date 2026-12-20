@@ -51,11 +51,13 @@ def test_full_flow_double_blind_and_public_output(client):
     assert d[0]["station_code"] == "S1"
     detail = client.get("/api/staff/disputes/S1", headers=adj).json()
     assert len(detail["entries"]) == 2
-    assert client.post("/api/staff/adjudicate", headers=adj, json={
+    assert client.post("/api/staff/adjudicate", headers=login(client, "superadmin"), json={
         "station_code": "S1", "values": vals(ids), "checklist": CL, "reason": "line 1 is 100"}).status_code == 200
     # nothing public until a snapshot is published; station page shows verified values
     assert client.get("/api/public/snapshot").status_code == 404
-    assert client.post("/api/staff/snapshot", headers=qa).status_code == 200
+    assert client.post("/api/staff/snapshot", headers=qa).status_code == 403  # only the super admin publishes
+    assert client.post("/api/staff/adjudicate", headers=adj, json={}).status_code == 403
+    assert client.post("/api/staff/snapshot", headers=login(client, "superadmin")).status_code == 200
     snap = client.get("/api/public/snapshot").json()
     assert snap["stations_included"] == 1 and "UNOFFICIAL" not in snap["label"].upper()
     assert snap["tally"]["national"]["total_valid"] == 200
@@ -85,7 +87,7 @@ def test_aggregate_reconciliation_reports_not_counted(client):
     ev = client.get("/api/staff/next", headers=c1).json()["evidence"]["id"]
     for h in (c1, c2):
         client.post("/api/staff/entries", headers=h, json={"evidence_id": ev, "values": vals(ids), "checklist": CL})
-    r = client.post("/api/staff/reconcile/aggregate", headers=qa, json={
+    r = client.post("/api/staff/reconcile/aggregate", headers=login(client, "superadmin"), json={
         "level": "constituency", "name": "C1", "official": {"total_valid": 400, "candidates": {ids[0]: 200}}}).json()
     assert not r["matched"] and r["difference"]["total_valid"] == 200
     assert "S2" in r["explanation"]["not_counted"]

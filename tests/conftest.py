@@ -36,7 +36,7 @@ def fresh_db():
             db.add(Candidate(race="presidential", name=f"Cand {n}", party="P", ballot_order=n))
         db.flush()
         for name, role in [("c1", Role.CLERK), ("c2", Role.CLERK), ("c3", Role.CLERK),
-                           ("adj", Role.ADJUDICATOR), ("qa", Role.QA_LEAD), ("aud", Role.AUDITOR)]:
+                           ("adj", Role.ADJUDICATOR), ("qa", Role.QA_LEAD), ("aud", Role.AUDITOR), ("superadmin", Role.ADMIN)]:
             create_user(db, name, "pw", role)
         db.commit()
     yield

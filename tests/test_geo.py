@@ -69,3 +69,13 @@ def test_replace_register_only_before_results_exist(db):
         assert False, "should refuse"
     except registry.RegistryError:
         pass
+
+
+def test_open_data_card_removed_from_public_page(client):
+    assert "Open data" not in client.get("/").text
+
+
+def test_search_matches_county_and_multiple_words(client):
+    assert len(client.get("/api/public/stations?q=K1").json()) == 3          # county name
+    assert [r["code"] for r in client.get("/api/public/stations?q=station 3 W2").json()] == ["S3"]
+    assert client.get("/api/public/stations?q=nothing-here").json() == []

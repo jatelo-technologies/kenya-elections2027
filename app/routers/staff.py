@@ -23,6 +23,8 @@ clerk = require(Role.CLERK, Role.ADJUDICATOR, Role.QA_LEAD)
 adjudicator = require(Role.ADJUDICATOR)
 qa = require(Role.QA_LEAD, Role.ADJUDICATOR)
 auditor = require(Role.AUDITOR, Role.QA_LEAD)
+# Publishing and editing results is reserved for the super admin only.
+super_admin = require()
 
 
 def _err(e: Exception):
@@ -95,7 +97,7 @@ def dispute_detail(code: str, db: Session = Depends(get_db), user: User = Depend
 
 
 @router.post("/adjudicate")
-def adjudicate(body: AdjudicateIn, db: Session = Depends(get_db), user: User = Depends(adjudicator)):
+def adjudicate(body: AdjudicateIn, db: Session = Depends(get_db), user: User = Depends(super_admin)):
     try:
         workflow.adjudicate(db, user, body.station_code, body.values.model_dump(), body.checklist.model_dump(), body.reason)
         tally.incremental_update(db, body.station_code)
@@ -113,7 +115,7 @@ def flags(db: Session = Depends(get_db), _: User = Depends(qa)):
 
 
 @router.post("/flags/{flag_id}/resolve")
-def resolve(flag_id: int, body: ResolveIn, db: Session = Depends(get_db), user: User = Depends(qa)):
+def resolve(flag_id: int, body: ResolveIn, db: Session = Depends(get_db), user: User = Depends(super_admin)):
     try:
         f = workflow.resolve_flag(db, user, flag_id, body.resolution)
         tally.incremental_update(db, f.station_code)
@@ -125,7 +127,7 @@ def resolve(flag_id: int, body: ResolveIn, db: Session = Depends(get_db), user: 
 
 
 @router.post("/correct")
-def correct(body: CorrectIn, db: Session = Depends(get_db), user: User = Depends(qa)):
+def correct(body: CorrectIn, db: Session = Depends(get_db), user: User = Depends(super_admin)):
     try:
         workflow.correct_verified(db, user, body.station_code, body.values.model_dump(), body.reason)
         tally.incremental_update(db, body.station_code)
@@ -185,7 +187,7 @@ def recompute(db: Session = Depends(get_db), _: User = Depends(auditor)):
 
 
 @router.post("/snapshot")
-def snapshot(db: Session = Depends(get_db), user: User = Depends(qa)):
+def snapshot(db: Session = Depends(get_db), user: User = Depends(super_admin)):
     snap = tally.build_snapshot(db)
     audit.log(db, user.username, "snapshot.published", str(snap["snapshot_id"]),
               {"stations": snap["stations_included"], "sha256": snap["sha256"]})
@@ -194,7 +196,7 @@ def snapshot(db: Session = Depends(get_db), user: User = Depends(qa)):
 
 
 @router.post("/reconcile/aggregate")
-def reconcile_aggregate(body: AggregateIn, db: Session = Depends(get_db), user: User = Depends(qa)):
+def reconcile_aggregate(body: AggregateIn, db: Session = Depends(get_db), user: User = Depends(super_admin)):
     try:
         res = reconcile.station_vs_aggregate(db, body.level, body.name, body.official, actor=user.username)
     except ValueError as ex:

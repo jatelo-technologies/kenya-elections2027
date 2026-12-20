@@ -41,10 +41,12 @@ def coverage(db: Session = Depends(get_db)):
 @router.get("/stations")
 def search(q: str = "", limit: int = 25, db: Session = Depends(get_db)):
     stmt = select(PollingStation)
-    if q:
-        like = f"%{q}%"
+    # every word must match the code, station name, ward, constituency or county ("kajulu kisumu east" works)
+    for term in q.split()[:6]:
+        like = f"%{term}%"
         stmt = stmt.where(or_(PollingStation.code.like(like), PollingStation.name.ilike(like),
-                              PollingStation.ward.ilike(like), PollingStation.constituency.ilike(like)))
+                              PollingStation.ward.ilike(like), PollingStation.constituency.ilike(like),
+                              PollingStation.county.ilike(like)))
     rows = db.scalars(stmt.order_by(PollingStation.code).limit(min(limit, 100)))
     return [{"code": s.code, "name": s.name, "ward": s.ward, "constituency": s.constituency, "county": s.county}
             for s in rows]

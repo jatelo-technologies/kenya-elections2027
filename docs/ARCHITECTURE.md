@@ -28,4 +28,5 @@ no open flag are counted (`tally._countable`).
 - OCR is an interface with a null engine. Plug in Tesseract or PaddleOCR via `services.ocr.set_engine`.
 - Agent upload keys are shared secrets with no rate limiting; add a WAF or gateway limits.
 - Rate limiting, CSRF-style protections beyond bearer tokens, and secret rotation are not built.
-- Tested on SQLite only.
+- Tested on SQLite and PostgreSQL 16. The Dockerfile was not built in this environment.
+- Single process only: run one replica (in-memory live tally, in-process snapshot loop).

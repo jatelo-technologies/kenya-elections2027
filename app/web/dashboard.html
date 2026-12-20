@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Verified polling-station tally (unofficial)</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>Verified polling-station tally (unofficial)</title><link rel="manifest" href="/manifest/public.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><h1>Verified polling-station tally</h1></header>
 <div class="banner" id="label">UNOFFICIAL. Verified from polling-station result forms. This tool does not declare winners.</div>
 <main>
@@ -41,4 +41,4 @@ async function station(c){const s=await (await fetch("/api/public/stations/"+c))
  <div>${s.image_url?`<img class="form" src="${s.image_url}" alt="Result form image">`:`<div class="mut">No form image received.</div>`}</div></div>`}
 document.getElementById("go").onclick=search;document.getElementById("q").onkeydown=e=>e.key=="Enter"&&search();
 load();setInterval(load,30000);
-</script></body></html>
+</script><script src="/static/pwa.js"></script></body></html>

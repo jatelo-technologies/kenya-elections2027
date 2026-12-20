@@ -1,21 +1,26 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Verification workbench (staff)</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>Verification workbench (staff)</title><link rel="manifest" href="/manifest/staff.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><div class="row" style="justify-content:space-between"><h1>Verification workbench</h1><span id="who" class="mut"></span></div></header>
 <main>
 <div class="card" id="login"><b>Staff sign in</b><div class="row" style="margin-top:8px"><input id="u" placeholder="username"><input id="p" type="password" placeholder="password"><input id="t" placeholder="2FA code (if enabled)"><button id="in">Sign in</button></div><div class="mut" id="err"></div></div>
 <div id="app" hidden>
- <div class="row" style="margin-bottom:12px"><button class="sec" data-tab="clerk">Entry</button><button class="sec" data-tab="adj">Adjudication</button><button class="sec" data-tab="qa">QA / flags</button><button class="sec" data-tab="aud">Audit</button></div>
+ <div class="row" style="margin-bottom:12px"><button class="sec" data-tab="clerk">Entry</button><button class="sec" data-tab="adj">Adjudication</button><button class="sec" data-tab="qa">QA / flags</button><button class="sec" data-tab="aud">Audit</button><button class="sec" data-tab="adm" id="admtab" hidden>Admin</button></div>
  <section id="clerk"><div class="split"><div><img class="form" id="img" alt="form"></div><div class="card"><b id="st">Loading…</b><div class="mut" id="hint"></div><form id="f"></form><div class="row"><button id="sub">Submit entry</button><span class="mut">Enter exactly what the form shows, even if it does not add up.</span></div><div id="msg" class="mut"></div></div></div></section>
  <section id="adj" hidden><div id="dlist"></div><div id="ddetail"></div></section>
  <section id="qa" hidden><div class="row"><button id="snap">Publish snapshot</button><button class="sec" id="rc">Recompute check</button></div><pre id="qout" class="mut"></pre><div id="flags"></div></section>
+ <section id="adm" hidden><div class="card"><b>Status</b><pre id="astat" class="mut"></pre></div>
+  <div class="card"><b>Station register (CSV)</b><div class="mut">Columns: code,name,ward,constituency,county,registered_voters</div><div class="row"><input type="file" id="regf" accept=".csv"><button id="regb">Import</button></div></div>
+  <div class="card"><b>Candidates (CSV)</b><div class="mut">Columns: name,party,ballot_order. Locked once forms arrive.</div><div class="row"><input type="file" id="canf" accept=".csv"><button id="canb">Import</button></div></div>
+  <div class="card"><b>Add staff user</b><div class="row"><input id="nu" placeholder="username"><input id="np" type="password" placeholder="password (10+ chars)"><select id="nr"><option>clerk</option><option>adjudicator</option><option>qa_lead</option><option>auditor</option><option>admin</option></select><label><input type="checkbox" id="nt"> 2FA</label><button id="nb">Create</button></div><pre id="aout2" class="mut"></pre></div>
+  <div class="card"><b>Users</b><div id="ulist"></div></div></section>
  <section id="aud" hidden><button id="av">Verify audit chain and evidence</button> <button class="sec" id="dg">Publish daily digest</button><pre id="aout" class="mut"></pre></section>
 </div></main>
 <script>
 let T=localStorage.ke_tok||"",R="",B=[];const $=id=>document.getElementById(id);
 const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+T,...(o.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.status);return j};
 $("in").onclick=async()=>{try{const j=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:$("u").value,password:$("p").value,totp:$("t").value||null})});T=j.token;R=j.role;localStorage.ke_tok=T;localStorage.ke_role=R;start(j.username)}catch(e){$("err").textContent=e.message}};
-function start(n){$("login").hidden=true;$("app").hidden=false;$("who").textContent=n||"";R=R||localStorage.ke_role;api("/api/staff/ballot").then(b=>{B=b;next()})}
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{["clerk","adj","qa","aud"].forEach(s=>$(s).hidden=s!=b.dataset.tab);if(b.dataset.tab=="adj")disputes();if(b.dataset.tab=="qa")flags()});
+function start(n){$("login").hidden=true;$("app").hidden=false;$("who").textContent=n||"";R=R||localStorage.ke_role;api("/api/staff/ballot").then(b=>{B=b;next()});if(R=='admin')$('admtab').hidden=false}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{["clerk","adj","qa","aud","adm"].forEach(s=>$(s).hidden=s!=b.dataset.tab);if(b.dataset.tab=="adj")disputes();if(b.dataset.tab=="qa")flags();if(b.dataset.tab=="adm")admin()});
 let cur=null;
 function form(el,vals){el.innerHTML=B.map(c=>`<div class="row" style="margin:4px 0"><label style="width:55%">${c.name}</label><input type="number" min="0" data-k="${c.id}" value="${vals?vals.candidates[c.id]:""}"></div>`).join("")+
  ["total_valid:Total valid","rejected:Rejected","total_cast:Total cast"].map(x=>{const[k,l]=x.split(":");return `<div class="row" style="margin:4px 0"><label style="width:55%">${l}</label><input type="number" min="0" data-f="${k}" value="${vals?vals[k]:""}"></div>`}).join("")+
@@ -36,5 +41,12 @@ $("snap").onclick=async()=>$("qout").textContent=JSON.stringify(await api("/api/
 $("rc").onclick=async()=>$("qout").textContent=JSON.stringify(await api("/api/staff/recompute-check",{method:"POST"}),null,1);
 $("av").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/verify"),null,1);
 $("dg").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/digest",{method:"POST"}),null,1);
+const up=async(p,f)=>{const fd=new FormData();fd.append("file",f);const r=await fetch(p,{method:"POST",headers:{Authorization:"Bearer "+T},body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail);return j};
+async function admin(){$("astat").textContent=JSON.stringify(await api("/api/admin/status"),null,1);
+ const us=await api("/api/admin/users");$("ulist").innerHTML=us.map(u=>`<div>${u.username} <span class="tag">${u.role}</span> ${u.active?"":"(disabled)"} ${u.totp?"2FA":""} ${u.active?`<a href="#" data-x="${u.id}">disable</a>`:""}</div>`).join("");
+ document.querySelectorAll("[data-x]").forEach(a=>a.onclick=async e=>{e.preventDefault();try{await api("/api/admin/users/"+a.dataset.x+"/disable",{method:"POST"});admin()}catch(x){alert(x.message)}})}
+$("regb").onclick=async()=>{try{$("aout2").textContent=JSON.stringify(await up("/api/admin/registry",$("regf").files[0]));admin()}catch(x){$("aout2").textContent=x.message}};
+$("canb").onclick=async()=>{try{$("aout2").textContent=JSON.stringify(await up("/api/admin/candidates",$("canf").files[0]));admin()}catch(x){$("aout2").textContent=x.message}};
+$("nb").onclick=async()=>{try{$("aout2").textContent=JSON.stringify(await api("/api/admin/users",{method:"POST",body:JSON.stringify({username:$("nu").value,password:$("np").value,role:$("nr").value,totp:$("nt").checked})}),null,1);admin()}catch(x){$("aout2").textContent=x.message}};
 if(T){api("/api/staff/ballot").then(()=>start("")).catch(()=>{})}
-</script></body></html>
+</script><script src="/static/pwa.js"></script></body></html>

@@ -60,6 +60,37 @@ python -m app.cli digest                                # publish the daily dige
 Roles: `clerk`, `adjudicator`, `qa_lead`, `admin`, `auditor`. Agents upload with an `X-Agent-Key`
 from `KE_AGENT_KEYS`.
 
+## Deploy on Railway
+
+1. New project -> **Deploy from GitHub repo** -> pick this repo. Railway reads `railway.json` and builds the `Dockerfile`.
+2. In the project, **+ New -> Database -> PostgreSQL**.
+3. On the app service -> **Variables**, add:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `KE_SECRET_KEY` | a long random string |
+| `KE_AGENT_KEYS` | comma-separated upload keys for agents |
+| `KE_BOOTSTRAP_ADMIN_USER` / `KE_BOOTSTRAP_ADMIN_PASSWORD` | first admin (only used when there are no users; delete the password variable afterwards) |
+| `KE_SNAPSHOT_INTERVAL` | `30` |
+| `KE_EVIDENCE_DIR` / `KE_SNAPSHOT_DIR` / `KE_DIGEST_DIR` | `/data/evidence`, `/data/snapshots`, `/data/digests` |
+
+4. App service -> **Settings -> Volumes** -> add a volume mounted at `/data`. Without it, form images are lost on every redeploy.
+5. **Settings -> Networking -> Generate Domain** (or add a custom domain, then a CNAME at your DNS provider).
+6. Open `/staff`, sign in as the bootstrap admin, and use the **Admin** tab to import the station register and candidates and to create staff users.
+
+Keep the service at **one replica**: the live tally and the snapshot loop run in-process.
+
+## The app
+
+Three installable web apps (PWA) share this one deployment. Open each in Chrome or Safari and choose **Install app** / **Add to Home Screen**:
+
+- `/` public dashboard
+- `/staff` verification workbench (clerks, adjudicators, QA, admin)
+- `/agent` agent form upload (works offline, uploads when the network returns)
+
+Native iOS/Android apps are out of the MVP scope in the plan.
+
 ## Before this is used on a real election
 
 These are decisions and checks the plan itself lists. Code cannot settle them:
@@ -69,7 +100,7 @@ These are decisions and checks the plan itself lists. Code cannot settle them:
 3. Replace the default `secret_key`, enable 2FA for all staff, run the security review and a penetration test.
 4. Put snapshots on a CDN with DDoS protection, use S3-compatible object storage with object lock instead of local files, and test restores.
 5. Register under the Data Protection Act, 2019 for clerk and agent accounts.
-6. The suite runs on SQLite. Run it against PostgreSQL and load-test for 5,000 concurrent users before relying on the Postgres path.
+6. The suite (33 tests) passes on SQLite and on PostgreSQL 16. Load-test for 5,000 concurrent users before election day.
 
 ## Layout
 

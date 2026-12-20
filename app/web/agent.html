@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="manifest" href="/manifest.webmanifest"><title>Agent form upload</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<title>Agent form upload</title><link rel="manifest" href="/manifest/agent.webmanifest"><meta name="theme-color" content="#0b5cab"><link rel="icon" href="/static/icons/icon-192.png"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="stylesheet" href="/static/style.css"></head><body>
 <header><h1>Upload a result form photo</h1></header><main>
 <div class="card"><div class="row"><input id="key" placeholder="Agent key"><span class="mut" id="net"></span></div>
 <div class="row" style="margin-top:10px"><input id="q" placeholder="Find your station"><button id="s">Search</button></div><div id="res"></div>
@@ -23,5 +23,4 @@ async function flush(){const items=await all();$("qlist").textContent=items.leng
   const r=await fetch("/api/agent/upload",{method:"POST",headers:{"X-Agent-Key":$("key").value},body:fd});if(r.ok||r.status==400){await del(k)}else break}catch{break}}
  const left=await all();$("qlist").textContent=left.length?left.length+" waiting":"Empty"}
 addEventListener("online",flush);setInterval(flush,15000);flush();$("net").textContent=navigator.onLine?"online":"offline";addEventListener("offline",()=>$("net").textContent="offline");addEventListener("online",()=>$("net").textContent="online");
-if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
-</script></body></html>
+</script><script src="/static/pwa.js"></script></body></html>

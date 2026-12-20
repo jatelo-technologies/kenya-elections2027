@@ -2,7 +2,7 @@ import os
 import tempfile
 
 _tmp = tempfile.mkdtemp(prefix="ke-test-")
-os.environ["KE_DATABASE_URL"] = f"sqlite:///{_tmp}/t.db"
+os.environ.setdefault("KE_DATABASE_URL", f"sqlite:///{_tmp}/t.db")
 os.environ["KE_EVIDENCE_DIR"] = f"{_tmp}/evidence"
 os.environ["KE_SNAPSHOT_DIR"] = f"{_tmp}/snapshots"
 os.environ["KE_DIGEST_DIR"] = f"{_tmp}/digests"

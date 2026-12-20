@@ -2,20 +2,62 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .db import init_db
-from .routers import auth_routes, public, staff
+from .routers import admin, auth_routes, public, staff
 
 WEB = Path(__file__).parent / "web"
 
 
 
+def _bootstrap_admin():
+    from sqlalchemy import func, select
+    from .config import settings
+    from .db import SessionLocal
+    from .models import Role, User
+    from .services import audit
+    from .services.auth import create_user
+    if not (settings.bootstrap_admin_user and settings.bootstrap_admin_password):
+        return
+    with SessionLocal() as db:
+        if db.scalar(select(func.count(User.id))):
+            return
+        create_user(db, settings.bootstrap_admin_user, settings.bootstrap_admin_password, Role.ADMIN)
+        audit.log(db, "system", "user.bootstrap_admin", settings.bootstrap_admin_user)
+        db.commit()
+
+
+def _publish_snapshot_once():
+    from .db import SessionLocal
+    from .services import tally
+    with SessionLocal() as db:
+        tally.build_snapshot(db)
+        db.commit()
+
+
+async def _snapshot_loop(interval: int):
+    import asyncio
+    import logging
+    while True:
+        try:
+            await asyncio.get_running_loop().run_in_executor(None, _publish_snapshot_once)
+        except Exception:  # keep the loop alive; the failure is logged
+            logging.exception("snapshot publish failed")
+        await asyncio.sleep(interval)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    import asyncio
+    from .config import settings
     init_db()
+    _bootstrap_admin()
+    task = asyncio.create_task(_snapshot_loop(settings.snapshot_interval)) if settings.snapshot_interval > 0 else None
     yield
+    if task:
+        task.cancel()
 
 
 app = FastAPI(title="Polling-Station Results Verification & Tally", version="0.1.0",
@@ -25,6 +67,7 @@ app = FastAPI(title="Polling-Station Results Verification & Tally", version="0.1
 
 app.include_router(auth_routes.router)
 app.include_router(staff.router)
+app.include_router(admin.router)
 app.include_router(public.router)
 app.include_router(public.agent_router)
 app.mount("/static", StaticFiles(directory=WEB), name="static")
@@ -45,9 +88,24 @@ def agent_app():
     return FileResponse(WEB / "agent.html")
 
 
-@app.get("/manifest.webmanifest", include_in_schema=False)
-def manifest():
-    return FileResponse(WEB / "manifest.webmanifest", media_type="application/manifest+json")
+_APPS = {
+    "public": {"name": "Verified Tally (unofficial)", "short_name": "Tally", "start_url": "/", "scope": "/"},
+    "staff": {"name": "Tally Workbench", "short_name": "Workbench", "start_url": "/staff", "scope": "/staff"},
+    "agent": {"name": "Form Upload", "short_name": "Upload", "start_url": "/agent", "scope": "/agent"},
+}
+
+
+@app.get("/manifest/{name}.webmanifest", include_in_schema=False)
+def manifest(name: str):
+    from fastapi import HTTPException
+    if name not in _APPS:
+        raise HTTPException(404)
+    m = {**_APPS[name], "display": "standalone", "background_color": "#f7f6f2", "theme_color": "#0b5cab",
+         "icons": [
+             {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+             {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+             {"src": "/static/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+    return JSONResponse(m, media_type="application/manifest+json")
 
 
 @app.get("/sw.js", include_in_schema=False)

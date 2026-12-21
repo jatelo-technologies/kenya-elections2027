@@ -70,7 +70,23 @@ class Candidate(Base):
     name: Mapped[str] = mapped_column(String(200))
     party: Mapped[str] = mapped_column(String(120), default="")
     ballot_order: Mapped[int] = mapped_column(Integer)
+    # the deputy who appears with the candidate on the ballot paper, and the coalition if any
+    running_mate: Mapped[str | None] = mapped_column(String(200), nullable=True, default="")
+    coalition: Mapped[str | None] = mapped_column(String(200), nullable=True, default="")
     __table_args__ = (UniqueConstraint("race", "ballot_order"),)
+
+
+class CandidateAsset(Base):
+    """Other ballot images, keyed by ballot slot and kind: 'symbol' (party symbol) or 'deputy' (running
+    mate portrait). The candidate's own portrait stays in CandidatePhoto. Like portraits, these are
+    cleared when the candidate list is replaced."""
+
+    __tablename__ = "candidate_asset"
+    slot: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), primary_key=True)
+    content_type: Mapped[str] = mapped_column(String(40), default="image/png")
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class CandidatePhoto(Base):

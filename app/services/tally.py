@@ -210,7 +210,8 @@ def build_snapshot(db: Session, write: bool = True) -> dict:
     tally = compute_tally(db)  # snapshots are always built from a fresh from-scratch rebuild
     cov = coverage(db)
     candidates = [
-        {"id": str(c.id), "name": c.name, "party": c.party, "ballot_order": c.ballot_order}
+        {"id": str(c.id), "name": c.name, "party": c.party, "ballot_order": c.ballot_order,
+         "running_mate": c.running_mate or "", "coalition": c.coalition or ""}
         for c in db.scalars(select(Candidate).where(Candidate.race == settings.race).order_by(Candidate.ballot_order))
     ]
     snap = {

@@ -36,6 +36,12 @@
  <div class="tiles" id="tilesSpecial"></div>
 </section>
 
+<section class="card" id="tickets" aria-labelledby="tkTitle">
+ <div class="sechead"><h2 id="tkTitle">Presidential candidates</h2></div>
+ <div class="mut" id="tkNote"></div>
+ <div class="tickets" id="tkList"></div>
+</section>
+
 
 
 <div class="cols">
@@ -79,8 +85,8 @@ let S=null,CFG=null,GEO=[],CANDS=[],skew=0,GSUM=null;
 /* ---------- candidates (real list when loaded, placeholders until then) ---------- */
 function cands(){
  const real=S&&S.candidates&&S.candidates.length?S.candidates:CANDS;
- if(real.length)return real.map((c,i)=>({id:String(c.id),name:c.name,party:c.party||"",i,ph:false}));
- return [1,2,3,4].map((n,i)=>({id:"ph"+n,name:"Presidential Candidate "+n,party:"Party / coalition to be confirmed",i,ph:true}));
+ if(real.length)return real.map((c,i)=>{const r=CANDS.find(x=>String(x.id)===String(c.id))||{};return {id:String(c.id),name:c.name,party:c.party||"",mate:c.running_mate||r.running_mate||"",coal:c.coalition||r.coalition||"",bo:c.ballot_order||r.ballot_order||i+1,pv:r.photo_v,dv:r.deputy_v,sv:r.symbol_v,i,ph:false}});
+ return [1,2,3,4].map((n,i)=>({id:"ph"+n,name:"Presidential Candidate "+n,party:"Party / coalition to be confirmed",mate:"Running mate to be confirmed",coal:"",bo:n,i,ph:true}));
 }
 const cname=id=>{const c=cands().find(x=>x.id==id);return c?c.name:id};
 
@@ -88,7 +94,9 @@ const cname=id=>{const c=cands().find(x=>x.id==id);return c?c.name:id};
 let PH={},EDIT=false,pickSlot=0;
 const isAdmin=()=>!!localStorage.ke_tok&&localStorage.ke_role==="admin";
 const slotOf=c=>{const r=CANDS.find(x=>String(x.id)===String(c.id));return r&&r.ballot_order?r.ballot_order:c.i+1};
-const photoUrl=c=>{const s=slotOf(c);return PH[s]?`/api/public/candidates/photo/${s}?v=${PH[s]}`:""};
+const photoUrl=c=>{const s=slotOf(c),v=c.pv||PH[s];return v?`/api/public/candidates/photo/${s}?v=${v}`:""};
+const sub=c=>[c.mate?"Running mate: "+c.mate:"",c.party,c.coal].filter(Boolean).map(esc).join(" · ");
+const img3=(k,c,v,cls)=>v?`<img class="${cls}" src="/api/public/candidates/${k}/${slotOf(c)}?v=${v}" alt="${esc(k=="symbol"?(c.party||"Party")+" symbol":(k=="deputy"?c.mate:c.name))}" loading="lazy">`:`<span class="${cls} noimg">${k=="symbol"?"":SIL}</span>`;
 const SIL='<svg viewBox="0 0 64 80" aria-hidden="true"><circle cx="32" cy="28" r="14"/><path d="M4 80c0-20 12-30 28-30s28 10 28 30z"/></svg>';
 const avatar=(c,cls)=>{const u=photoUrl(c);return u?`<img class="${cls}" src="${u}" alt="${esc(c.name)}" loading="lazy">`:`<span class="${cls} noimg">${SIL}</span>`};
 async function loadPhotos(){try{const r=await fetch("/api/public/candidate-photos");if(r.ok)PH=await r.json()}catch(e){}}
@@ -130,11 +138,19 @@ async function loadGeo(){
  GSUM=g;
  const wo=g.wards_official||0;
  $("areaSrc").textContent=g.registered_as_at?`County and constituency totals are IEBC's register of voters as at ${g.registered_as_at}. `+(wo?`Ward figures are shown for the ${fmt(wo)} wards in IEBC's ward file; the rest appear once that file is loaded.`:`Ward figures appear once IEBC's ward file is loaded.`):"";
- renderResults();brRender();
+ renderResults();renderTickets();brRender();
 }
 
 /* ---------- presidential results ---------- */
 function leader(a){let best=null,bv=0;for(const c of cands()){const v=(a.candidates||{})[c.id]||0;if(v>bv){bv=v;best=c}}return best}
+function renderTickets(){
+ const cs=cands();
+ $("tkNote").textContent=cs.length&&cs[0].ph?"Placeholder names are shown until the candidate list is confirmed.":"Each ticket shows the presidential candidate and running mate in ballot order.";
+ $("tkList").innerHTML=cs.map(c=>`<article class="tk${c.ph?" ph":""}"><div class="tkno" aria-label="Ballot number ${c.bo}">${c.bo}</div>
+  <div class="tkfaces">${img3("photo",c,c.pv||PH[slotOf(c)],"tkimg")}${img3("deputy",c,c.dv,"tkimg")}</div>
+  <div class="tkname">${esc(c.name)}</div>
+  <div class="tkmate"><span class="mut">Running mate</span> ${esc(c.mate||"to be confirmed")}</div>
+  <div class="tkparty">${c.sv?img3("symbol",c,c.sv,"tksym"):""}<div><div>${esc(c.party||"")}</div>${c.coal?`<div class="mut">${esc(c.coal)}</div>`:""}</div></div></article>`).join("")}
 function renderResults(){
  const cs=cands(),c=S?S.coverage:null,nat=S?S.tally.national:null;
  const total=c?c.total_stations:GEO.reduce((a,g)=>a+g.stations,0),ver=c?c.verified:0,pct=total?(100*ver/total):0;
@@ -145,7 +161,7 @@ function renderResults(){
  const order=none?cs.slice():cs.slice().sort((a,b)=>votes(b)-votes(a)||a.i-b.i);
  const lead=!none?leader(nat):null;
  $("resCands").innerHTML=order.map(x=>{const v=votes(x),p=tv?100*v/tv:0;
-  return `<div class="cand"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(x.name)}</span>${lead&&lead.id==x.id?' <span class="tag lead">Most votes so far</span>':""}<div class="mut">${esc(x.party)}</div></div>
+  return `<div class="cand"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(x.name)}</span>${lead&&lead.id==x.id?' <span class="tag lead">Most votes so far</span>':""}<div class="mut">${sub(x)}</div></div>
   <div class="vt"><b>${none?"—":fmt(v)}</b><div class="mut">${none?"—":p.toFixed(2)+"%"}</div></div><div class="track"><i style="width:${p}%;background:${col(x.i)}"></i></div></div>`}).join("");
  $("resSum").innerHTML=[["Total valid",nat&&!none?fmt(nat.total_valid):"—"],["Rejected",nat&&!none?fmt(nat.rejected):"—"],["Total cast",nat&&!none?fmt(nat.total_cast):"—"],["Turnout (verified stations)",nat&&nat.turnout_pct!=null?nat.turnout_pct+"%":"—"]]
   .map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join("");
@@ -180,14 +196,14 @@ function renderTiles(cs,none){
 /* ---------- existing coverage / national / drill-down ---------- */
 async function load(){
  const r=await fetch("/api/public/snapshot");
- if(!r.ok){S=null;$("meta").textContent="No snapshot published yet";renderResults();brRender();return}
+ if(!r.ok){S=null;$("meta").textContent="No snapshot published yet";renderResults();renderTickets();brRender();return}
  S=await r.json();
  const c=S.coverage,t=c.total_stations||1;
  $("meta").textContent=`Last updated ${new Date(S.generated_at).toLocaleString()} · ${fmt(S.stations_included)} stations included · snapshot #${S.snapshot_id}`;
  $("meter").innerHTML=[["v",c.verified],["p",c.pending],["f",c.flagged],["m",c.missing]].map(([k,n])=>`<i class="${k}" style="width:${100*n/t}%"></i>`).join("");
  $("cov").innerHTML=[["Verified",c.verified],["Pending",c.pending],["Flagged",c.flagged],["Missing",c.missing],["Total",c.total_stations]].map(([a,b])=>`<div class="stat"><b>${fmt(b)}</b><span>${a}</span></div>`).join("");
  $("natnote").textContent=`${c.verified_pct}% of stations verified. Partial data is not a final result.`;
- table("nat",S.tally.national);drill();renderResults();brRender();
+ table("nat",S.tally.national);drill();renderResults();renderTickets();brRender();
 }
 function rows(a){const tot=a.total_valid||1;return S.candidates.map(c=>{const v=a.candidates[c.id]||0;return `<tr><td>${esc(c.name)}<div class="mut">${esc(c.party||"")}</div></td><td class="n">${fmt(v)}</td><td class="n">${(100*v/tot).toFixed(2)}%</td><td style="width:30%"><div class="bar" style="width:${100*v/tot}%"></div></td></tr>`}).join("")}
 function table(id,a){$(id).innerHTML=`<tr><th>Candidate</th><th class="n">Votes</th><th class="n">Share of valid</th><th></th></tr>${rows(a)}<tr><td><b>Total valid</b></td><td class="n">${fmt(a.total_valid)}</td><td></td><td></td></tr><tr><td>Rejected</td><td class="n">${fmt(a.rejected)}</td><td></td><td></td></tr><tr><td>Turnout (verified stations)</td><td class="n">${a.turnout_pct==null?"-":a.turnout_pct+"%"}</td><td></td><td></td></tr>`}
@@ -290,7 +306,7 @@ function renderSearch(r,q){
  const rowsT=(head,rs)=>`<div class="scroll"><table class="clk"><thead><tr>${head.map((h,i)=>`<th${i>0&&h[0]=="#"?' class="n"':""}>${esc(h.replace(/^#/,""))}</th>`).join("")}</tr></thead><tbody>${rs.join("")}</tbody></table></div>`;
  let h="";
  h+=grp("Topics",tp.length,`<div class="topics">${tp.map(t=>`<a class="topic" href="${t.h}"><b>${esc(t.t)}</b>${t.a&&t.a()?`<span class="mut">${esc(t.a())}</span>`:""}</a>`).join("")}</div>`);
- h+=grp("Presidential candidates",r.candidates.length,rowsT(["Candidate","Party","#Ballot no."],r.candidates.map((c,i)=>`<tr class="go" data-t="candidate" data-i="${i}"><td>${esc(c.name)}</td><td>${esc(c.party||"")}</td><td class="n">${c.ballot_order}</td></tr>`)));
+ h+=grp("Presidential candidates",r.candidates.length,rowsT(["Candidate and running mate","Party / coalition","#Ballot no."],r.candidates.map((c,i)=>`<tr class="go" data-t="candidate" data-i="${i}"><td>${esc(c.name)}${c.running_mate?" and "+esc(c.running_mate):""}</td><td>${esc([c.party,c.coalition].filter(Boolean).join(" · "))}</td><td class="n">${c.ballot_order}</td></tr>`)));
  h+=grp("Counties",r.counties.length,rowsT(["County","#Registered voters","#Constituencies","#Wards","#Stations"],r.counties.map((c,i)=>`<tr class="go" data-t="county" data-i="${i}"><td>${esc(c.name)}${c.special?' <span class="tag">special area</span>':""}</td><td class="n">${fmt(c.registered_voters)}</td><td class="n">${fmt(c.constituencies)}</td><td class="n">${fmt(c.wards)}</td><td class="n">${fmt(c.stations)}</td></tr>`)));
  h+=grp("Constituencies",r.constituencies.length,rowsT(["Constituency","County","#Registered voters","#Wards","#Stations"],r.constituencies.map((c,i)=>`<tr class="go" data-t="constituency" data-i="${i}"><td>${esc(c.name)}</td><td>${esc(c.county)}</td><td class="n">${fmt(c.registered_voters)}</td><td class="n">${fmt(c.wards)}</td><td class="n">${fmt(c.stations)}</td></tr>`)));
  h+=grp("Wards",r.wards.length,rowsT(["Ward","Constituency","County","#Registered voters","#Stations"],r.wards.map((w,i)=>`<tr class="go" data-t="ward" data-i="${i}"><td>${esc(w.name)}</td><td>${esc(w.constituency)}</td><td>${esc(w.county)}</td><td class="n">${fmt(w.registered_voters)}${ESTTAG(w.basis)}</td><td class="n">${fmt(w.stations)}</td></tr>`)));
@@ -332,7 +348,7 @@ function candDetail(c){
  const led=rows.filter(o=>{const l=leader(o.a);return l&&String(l.id)==String(x.id)}).length;
  const top=rows.map(o=>({n:o.g.name,v:o.a.candidates[x.id]||0,p:100*(o.a.candidates[x.id]||0)/o.a.total_valid})).sort((p,q)=>q.v-p.v).slice(0,5);
  $("stn").innerHTML=`<hr><div class="detail"><div class="eyebrow">Presidential candidate · ballot no. ${c.ballot_order}</div>
- <div class="cand" style="border:0"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(c.name)}</span><div class="mut">${esc(c.party||"")}</div></div><div class="vt"><b>${nat&&tv?fmt(v):"—"}</b><div class="mut">${nat&&tv?(100*v/tv).toFixed(2)+"% of valid votes":"no verified votes yet"}</div></div></div>
+ <div class="cand" style="border:0"><span class="sw" style="background:${col(x.i)}"></span>${avatar(x,"rimg")}<div><span class="nm">${esc(c.name)}${c.running_mate?" and "+esc(c.running_mate):""}</span><div class="mut">${esc([c.party,c.coalition].filter(Boolean).join(" · "))}</div></div><div class="vt"><b>${nat&&tv?fmt(v):"—"}</b><div class="mut">${nat&&tv?(100*v/tv).toFixed(2)+"% of valid votes":"no verified votes yet"}</div></div></div>
  ${rows.length?`<div class="statrow plain"><div><b>${led}</b><span>Counties with most votes</span></div><div><b>${rows.length}</b><span>Counties with verified results</span></div></div>
  <h3 style="margin-top:14px">Strongest counties so far</h3><div class="scroll"><table><tr><th>County</th><th class="n">Verified votes</th><th class="n">Share of county</th></tr>${top.map(o=>`<tr><td>${esc(o.n)}</td><td class="n">${fmt(o.v)}</td><td class="n">${o.p.toFixed(2)}%</td></tr>`).join("")}</table></div>`:`<div class="mut" style="margin-top:8px">Results for this candidate appear as polling-station forms are verified.</div>`}
  <div class="row" style="margin-top:12px"><a href="#results"><button type="button" class="sec">See full results</button></a></div></div>`;
@@ -340,7 +356,7 @@ function candDetail(c){
 /* top-bar search with suggestions */
 let sugT=null,SUG=null;
 function sugItems(r,q){const it=[];
- r.candidates.slice(0,2).forEach((c,i)=>it.push({t:"candidate",i,l:c.name,s:"Candidate"+(c.party?" · "+c.party:"")}));
+ r.candidates.slice(0,2).forEach((c,i)=>it.push({t:"candidate",i,l:c.name+(c.running_mate?" and "+c.running_mate:""),s:"Candidate"+(c.party?" · "+c.party:"")}));
  r.counties.slice(0,3).forEach((c,i)=>it.push({t:"county",i,l:c.name,s:"County · "+fmt(c.registered_voters)+" voters"}));
  r.constituencies.slice(0,3).forEach((c,i)=>it.push({t:"constituency",i,l:c.name,s:"Constituency · "+c.county}));
  r.wards.slice(0,3).forEach((w,i)=>it.push({t:"ward",i,l:w.name,s:"Ward · "+w.constituency+", "+w.county}));
@@ -374,6 +390,6 @@ async function station(c,target="stn"){const s=await (await fetch("/api/public/s
  try{CANDS=await (await fetch("/api/public/candidates")).json()}catch(e){}
  await loadPhotos();
  await Promise.all([loadConfig(),loadGeo()]);
- brHome();await load();setInterval(load,30000);
+ renderTickets();brHome();await load();setInterval(load,30000);
 })();
 </script><script src="/static/pwa.js"></script></body></html>

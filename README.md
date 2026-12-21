@@ -87,6 +87,18 @@ from `KE_AGENT_KEYS`.
 
 Keep the service at **one replica**: the live tally and the snapshot loop run in-process.
 
+## Candidates, running mates and who can edit
+
+Sign in at `/admin` and open the **Admin** tab. **Presidential candidates** lets you add each ticket as it is printed on the ballot paper:
+ballot number (1 to 20), candidate, running mate (deputy), party, coalition, and three optional images (candidate photo, running mate
+photo, party symbol). Images are re-encoded on upload (JPG, PNG or WebP only, 8 MB max), so SVG and scripts can never be served.
+The public page then shows each ticket, and search finds a ticket by candidate, running mate, party or coalition.
+Once forms start arriving the ballot is locked: tickets can no longer be added or removed, but names and images can still be corrected.
+
+**Only the super admin can change content.** That is the account named in `KE_SUPER_ADMIN` (default `eokoth2019@gmail.com`).
+Every other account, including other admins, is view-only for candidates, images, the station register and users.
+The check is made on the server, not just hidden in the page. Every change is written to the audit log.
+
 ## The app
 
 Three installable web apps (PWA) share this one deployment. Open each in Chrome or Safari and choose **Install app** / **Add to Home Screen**:

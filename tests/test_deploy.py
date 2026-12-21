@@ -11,6 +11,10 @@ from .conftest import login, png
 
 
 def admin_headers(client):
+    return login(client, "superadmin")
+
+
+def other_admin_headers(client):
     with SessionLocal() as db:
         create_user(db, "boss", "pw", Role.ADMIN)
         db.commit()

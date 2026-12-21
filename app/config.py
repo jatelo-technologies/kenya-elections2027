@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     token_ttl_minutes: int = 480
 
     # First-run admin (created only when no users exist). Remove the password after first login.
+    # The only account allowed to change site content (candidates, images, station register, users).
+    super_admin: str = "eokoth2019@gmail.com"
     bootstrap_admin_user: str = ""
     bootstrap_admin_password: str = ""
     # Seconds between automatic snapshot publishes (0 = off). Use 30 in production.

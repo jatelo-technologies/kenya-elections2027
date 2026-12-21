@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import Candidate, CandidatePhoto, EvidenceItem, Flag, PollingStation, StationResult
+from ..services import candidates as cand_svc
 from ..services import evidence, tally
 
 router = APIRouter(prefix="/api/public", tags=["public"])
@@ -28,23 +29,25 @@ def latest_snapshot():
 
 @router.get("/candidates")
 def candidates(db: Session = Depends(get_db)):
-    """Presidential candidates in ballot order. Available before any results exist."""
-    rows = db.scalars(select(Candidate).where(Candidate.race == settings.race).order_by(Candidate.ballot_order))
-    return [{"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order} for c in rows]
+    """Presidential tickets in ballot order (candidate, running mate, party, coalition) with a version
+    stamp for each image that exists. Available before any results exist."""
+    return cand_svc.listing(db)
 
 
 @router.get("/candidate-photos")
 def candidate_photos(db: Session = Depends(get_db)):
-    """Slots that have a portrait, with a version stamp for cache-busting."""
+    """Slots that have a candidate portrait, with a version stamp for cache-busting."""
     return {str(p.slot): int(p.updated_at.timestamp()) for p in db.scalars(select(CandidatePhoto))}
 
 
-@router.get("/candidates/photo/{slot}")
-def candidate_photo(slot: int, db: Session = Depends(get_db)):
-    p = db.get(CandidatePhoto, slot)
-    if not p:
+@router.get("/candidates/{kind}/{slot}")
+def candidate_image(kind: str, slot: int, db: Session = Depends(get_db)):
+    """kind: photo (candidate portrait), deputy (running mate portrait) or symbol (party symbol)."""
+    row = cand_svc.get_image(db, slot, kind) if kind in cand_svc.KINDS else None
+    if not row:
         raise HTTPException(404)
-    return Response(p.data, media_type=p.content_type, headers={"Cache-Control": "public, max-age=3600"})
+    return Response(row.data, media_type=row.content_type,
+                    headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/coverage")

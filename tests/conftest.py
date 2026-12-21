@@ -8,6 +8,7 @@ os.environ["KE_SNAPSHOT_DIR"] = f"{_tmp}/snapshots"
 os.environ["KE_DIGEST_DIR"] = f"{_tmp}/digests"
 os.environ["KE_AGENT_KEYS"] = "agentkey1"
 os.environ["KE_SECRET_KEY"] = "test-secret"
+os.environ["KE_SUPER_ADMIN"] = "superadmin"  # the fixture account that may edit content
 os.environ["KE_AUTOLOAD_REGISTRY"] = "0"
 
 import pytest  # noqa: E402

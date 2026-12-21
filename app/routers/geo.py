@@ -210,7 +210,8 @@ def search_everything(q: str = "", db: Session = Depends(get_db)):
 
     # presidential candidates (name or party)
     for c in db.scalars(select(Candidate).where(Candidate.race == settings.race,
-                                                *_match([Candidate.name, Candidate.party], terms))
+                                                *_match([Candidate.name, Candidate.party, Candidate.running_mate, Candidate.coalition], terms))
                         .order_by(Candidate.ballot_order).limit(10)):
-        out["candidates"].append({"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order})
+        out["candidates"].append({"id": c.id, "name": c.name, "party": c.party, "ballot_order": c.ballot_order,
+                                  "running_mate": c.running_mate or "", "coalition": c.coalition or ""})
     return out

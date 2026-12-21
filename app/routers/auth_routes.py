@@ -6,7 +6,7 @@ from ..db import get_db
 from ..models import User
 from ..schemas import LoginIn
 from ..services import audit
-from ..services.auth import make_token, verify_password, verify_totp
+from ..services.auth import is_super, make_token, verify_password, verify_totp
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -24,4 +24,5 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
         raise HTTPException(401, "two-factor code required or invalid")
     audit.log(db, user.username, "auth.login", "login")
     db.commit()
-    return {"token": make_token(user), "role": user.role, "username": user.username}
+    return {"token": make_token(user), "role": user.role, "username": user.username,
+            "super_admin": is_super(user)}

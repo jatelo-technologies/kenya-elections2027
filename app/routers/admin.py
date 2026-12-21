@@ -4,16 +4,17 @@ from __future__ import annotations
 import csv
 import io
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
-from ..models import Candidate, CandidatePhoto, EvidenceItem, PollingStation, Role, User
+from ..models import Candidate, EvidenceItem, PollingStation, Role, User
 from ..services import audit, registry, tally
-from ..services.auth import create_user, require
+from ..services import candidates as cand_svc
+from ..services.auth import create_user, require, require_super
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 admin = require()  # require() always allows admin; no other role is added
@@ -33,7 +34,7 @@ def users(db: Session = Depends(get_db), _: User = Depends(admin)):
 
 
 @router.post("/users")
-def add_user(body: UserIn, db: Session = Depends(get_db), me: User = Depends(admin)):
+def add_user(body: UserIn, db: Session = Depends(get_db), me: User = Depends(require_super)):
     if db.scalar(select(User.id).where(User.username == body.username)):
         raise HTTPException(409, "username taken")
     u = create_user(db, body.username, body.password, body.role, with_totp=body.totp)
@@ -44,7 +45,7 @@ def add_user(body: UserIn, db: Session = Depends(get_db), me: User = Depends(adm
 
 
 @router.post("/users/{user_id}/disable")
-def disable_user(user_id: int, db: Session = Depends(get_db), me: User = Depends(admin)):
+def disable_user(user_id: int, db: Session = Depends(get_db), me: User = Depends(require_super)):
     u = db.get(User, user_id)
     if not u:
         raise HTTPException(404)
@@ -69,7 +70,7 @@ def _rows(upload: bytes, required: set[str]) -> list[dict]:
 
 @router.post("/registry")
 async def import_registry(file: UploadFile = File(...), replace: bool = False, label: str = "",
-                          db: Session = Depends(get_db), me: User = Depends(admin)):
+                          db: Session = Depends(get_db), me: User = Depends(require_super)):
     """CSV columns: code,name,ward,constituency,county,registered_voters. Safe to re-run (upsert).
     replace=true swaps out the whole register, but only before any form or result exists."""
     try:
@@ -88,61 +89,119 @@ async def import_registry(file: UploadFile = File(...), replace: bool = False, l
 
 
 @router.post("/candidates")
-async def import_candidates(file: UploadFile = File(...), db: Session = Depends(get_db), me: User = Depends(admin)):
-    """CSV columns: name,party,ballot_order. Replaces the list, but only before any form is received."""
+async def import_candidates(file: UploadFile = File(...), db: Session = Depends(get_db), me: User = Depends(require_super)):
+    """CSV columns: name,ballot_order and optionally party,running_mate,coalition. Replaces the list, but only before any form is received."""
     if db.scalar(select(func.count(EvidenceItem.id))):
         raise HTTPException(409, "forms already received; the candidate list is locked")
     rows = _rows(await file.read(), {"name", "ballot_order"})
     db.query(Candidate).filter(Candidate.race == settings.race).delete()
-    db.query(CandidatePhoto).delete()  # portraits were for the old list; never carry a face onto a new name
+    cand_svc.clear_images(db)  # images were for the old list; never carry a face onto a new name
     for r in rows:
         db.add(Candidate(race=settings.race, name=r["name"].strip(), party=(r.get("party") or "").strip(),
-                         ballot_order=int(r["ballot_order"])))
+                         ballot_order=int(r["ballot_order"]), running_mate=(r.get("running_mate") or "").strip(),
+                         coalition=(r.get("coalition") or "").strip()))
     audit.log(db, me.username, "candidates.imported", file.filename or "upload", {"candidates": len(rows)})
     db.commit()
     tally.live.reset()
     return {"imported": len(rows)}
 
 
-MAX_PHOTO = 8 * 1024 * 1024
+def _locked(db: Session) -> bool:
+    """Once forms arrive the ballot is fixed: no adding, removing or renumbering candidates."""
+    return bool(db.scalar(select(func.count(EvidenceItem.id))))
 
 
-@router.post("/candidates/photo/{slot}")
-async def upload_candidate_photo(slot: int, file: UploadFile = File(...), db: Session = Depends(get_db),
-                                 me: User = Depends(admin)):
-    """Portrait for ballot slot `slot` (1-20). Re-encoded as a 480x600 JPEG so nothing odd is ever served."""
-    if not 1 <= slot <= 20:
-        raise HTTPException(400, "slot must be between 1 and 20")
-    raw = await file.read()
-    if len(raw) > MAX_PHOTO:
-        raise HTTPException(413, "photo must be under 8 MB")
-    from PIL import Image, ImageOps, UnidentifiedImageError
+def _slot(n: int) -> int:
+    if not 1 <= n <= cand_svc.MAX_SLOT:
+        raise HTTPException(400, f"ballot number must be between 1 and {cand_svc.MAX_SLOT}")
+    return n
+
+
+async def _read_image(upload: UploadFile | None, kind: str):
+    if upload is None or not upload.filename:
+        return None
     try:
-        img = ImageOps.exif_transpose(Image.open(io.BytesIO(raw))).convert("RGB")
-    except (UnidentifiedImageError, OSError, ValueError):
-        raise HTTPException(400, "that file is not a readable image (use JPG, PNG or WebP)")
-    img = ImageOps.fit(img, (480, 600), method=Image.LANCZOS, centering=(0.5, 0.35))
-    buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=88, optimize=True)
-    row = db.get(CandidatePhoto, slot)
-    if row:
-        row.data, row.content_type = buf.getvalue(), "image/jpeg"
-        from ..models import utcnow
-        row.updated_at = utcnow()
-    else:
-        db.add(CandidatePhoto(slot=slot, data=buf.getvalue(), content_type="image/jpeg"))
-    audit.log(db, me.username, "candidate.photo_set", str(slot), {"bytes": len(buf.getvalue())})
+        return cand_svc.prepare_image(await upload.read(), kind)
+    except cand_svc.ImageError as e:
+        raise HTTPException(400, f"{kind}: {e}")
+
+
+@router.get("/candidates")
+def list_candidates(db: Session = Depends(get_db), _: User = Depends(admin)):
+    return {"locked": _locked(db), "candidates": cand_svc.listing(db)}
+
+
+@router.post("/candidate")
+async def save_candidate(
+    ballot_order: int = Form(...),
+    name: str = Form(..., min_length=2, max_length=200),
+    running_mate: str = Form("", max_length=200),
+    party: str = Form("", max_length=120),
+    coalition: str = Form("", max_length=200),
+    photo: UploadFile | None = File(None),
+    deputy_photo: UploadFile | None = File(None),
+    symbol: UploadFile | None = File(None),
+    db: Session = Depends(get_db),
+    me: User = Depends(require_super),
+):
+    """Add a presidential ticket, or update the one on that ballot number. Images are optional and a
+    missing image leaves the existing one alone. Adding a new ballot number is locked once forms arrive."""
+    slot = _slot(ballot_order)
+    imgs = {k: await _read_image(f, k) for k, f in (("photo", photo), ("deputy", deputy_photo), ("symbol", symbol))}
+    row = db.scalars(select(Candidate).where(Candidate.race == settings.race, Candidate.ballot_order == slot)).first()
+    if row is None and _locked(db):
+        raise HTTPException(409, "forms already received; candidates can no longer be added")
+    created = row is None
+    if created:
+        row = Candidate(race=settings.race, ballot_order=slot, name="")
+        db.add(row)
+    row.name, row.running_mate = name.strip(), running_mate.strip()
+    row.party, row.coalition = party.strip(), coalition.strip()
+    for kind, got in imgs.items():
+        if got:
+            cand_svc.set_image(db, slot, kind, *got)
+    audit.log(db, me.username, "candidate.created" if created else "candidate.updated", str(slot),
+              {"name": row.name, "running_mate": row.running_mate, "party": row.party, "coalition": row.coalition,
+               "images": [k for k, v in imgs.items() if v]})
     db.commit()
-    return {"slot": slot, "ok": True}
+    tally.live.reset()
+    return {"ok": True, "created": created, "ballot_order": slot}
 
 
-@router.delete("/candidates/photo/{slot}")
-def delete_candidate_photo(slot: int, db: Session = Depends(get_db), me: User = Depends(admin)):
-    row = db.get(CandidatePhoto, slot)
+@router.delete("/candidate/{slot}")
+def delete_candidate(slot: int, db: Session = Depends(get_db), me: User = Depends(require_super)):
+    if _locked(db):
+        raise HTTPException(409, "forms already received; candidates can no longer be removed")
+    row = db.scalars(select(Candidate).where(Candidate.race == settings.race, Candidate.ballot_order == slot)).first()
     if not row:
         raise HTTPException(404)
     db.delete(row)
-    audit.log(db, me.username, "candidate.photo_removed", str(slot))
+    for kind in cand_svc.KINDS:
+        cand_svc.delete_image(db, slot, kind)
+    audit.log(db, me.username, "candidate.deleted", str(slot), {"name": row.name})
+    db.commit()
+    tally.live.reset()
+    return {"ok": True}
+
+
+@router.post("/candidates/{kind}/{slot}")
+async def upload_candidate_image(kind: str, slot: int, file: UploadFile = File(...), db: Session = Depends(get_db),
+                                 me: User = Depends(require_super)):
+    """kind is photo (candidate portrait), deputy (running mate portrait) or symbol (party symbol)."""
+    if kind not in cand_svc.KINDS:
+        raise HTTPException(404)
+    got = await _read_image(file, kind)
+    cand_svc.set_image(db, _slot(slot), kind, *got)
+    audit.log(db, me.username, f"candidate.{kind}_set", str(slot), {"bytes": len(got[0])})
+    db.commit()
+    return {"slot": slot, "kind": kind, "ok": True}
+
+
+@router.delete("/candidates/{kind}/{slot}")
+def delete_candidate_image(kind: str, slot: int, db: Session = Depends(get_db), me: User = Depends(require_super)):
+    if kind not in cand_svc.KINDS or not cand_svc.delete_image(db, slot, kind):
+        raise HTTPException(404)
+    audit.log(db, me.username, f"candidate.{kind}_removed", str(slot))
     db.commit()
     return {"ok": True}
 

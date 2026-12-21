@@ -100,6 +100,17 @@ def require(*roles: Role):
     return dep
 
 
+def is_super(user: User) -> bool:
+    return user.role == Role.ADMIN.value and user.username.strip().lower() == settings.super_admin.strip().lower()
+
+
+def require_super(user: User = Depends(current_user)) -> User:
+    """Only the super admin may change content. Other admins can still look, but not edit."""
+    if not is_super(user):
+        raise HTTPException(403, "only the super admin can change content")
+    return user
+
+
 def create_user(db: Session, username: str, password: str, role: Role, with_totp=False) -> User:
     u = User(
         username=username, password_hash=hash_password(password), role=role.value,

@@ -8,9 +8,30 @@
  <section id="clerk"><div class="split"><div><img class="form" id="img" alt="form"></div><div class="card"><b id="st">Loading…</b><div class="mut" id="hint"></div><form id="f"></form><div class="row"><button id="sub">Submit entry</button><span class="mut">Enter exactly what the form shows, even if it does not add up.</span></div><div id="msg" class="mut"></div></div></div></section>
  <section id="adj" hidden><div id="dlist"></div><div id="ddetail"></div></section>
  <section id="qa" hidden><div class="row"><button id="snap">Publish snapshot</button><button class="sec" id="rc">Recompute check</button></div><pre id="qout" class="mut"></pre><div id="flags"></div></section>
- <section id="adm" hidden><div class="card"><b>Status</b><pre id="astat" class="mut"></pre></div>
+ <section id="adm" hidden>
+  <div class="card" id="ro" hidden><b>View only</b><div class="mut">Only the super admin can change content. You can look at everything here but not edit it.</div></div>
+  <div class="card" id="candmgr"><b>Presidential candidates</b>
+   <div class="mut">Each ticket is a candidate and the running mate (deputy) exactly as printed on the ballot paper, with the party or coalition and its symbol. Ballot numbers 1 to 20. Leaving an image empty keeps the current one.</div>
+   <div id="candlock" class="mut"></div><div id="candlist2" style="margin-top:10px"></div>
+   <form id="cf" class="edit" style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+    <b id="cftitle">Add a candidate</b>
+    <div class="grid" style="margin-top:8px">
+     <label>Ballot number<input id="cf_no" type="number" min="1" max="20" required></label>
+     <label>Candidate name<input id="cf_name" required minlength="2" placeholder="As printed on the ballot"></label>
+     <label>Running mate (deputy)<input id="cf_mate" placeholder="As printed on the ballot"></label>
+     <label>Party<input id="cf_party"></label>
+     <label>Coalition (if any)<input id="cf_coal"></label>
+    </div>
+    <div class="grid" style="margin-top:8px">
+     <label>Candidate photo<input type="file" id="cf_photo" accept="image/png,image/jpeg,image/webp"></label>
+     <label>Running mate photo<input type="file" id="cf_deputy" accept="image/png,image/jpeg,image/webp"></label>
+     <label>Party symbol<input type="file" id="cf_symbol" accept="image/png,image/jpeg,image/webp"></label>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="cf_save" type="submit">Save candidate</button><button type="button" class="sec" id="cf_clear">Clear form</button><span class="mut" id="cf_msg"></span></div>
+   </form></div>
+  <div class="card"><b>Status</b><pre id="astat" class="mut"></pre></div>
   <div class="card"><b>Station register (CSV)</b><div class="mut">Columns: code,name,ward,constituency,county,registered_voters</div><div class="row"><input type="file" id="regf" accept=".csv"><button id="regb">Import</button></div></div>
-  <div class="card"><b>Candidates (CSV)</b><div class="mut">Columns: name,party,ballot_order. Locked once forms arrive.</div><div class="row"><input type="file" id="canf" accept=".csv"><button id="canb">Import</button></div></div>
+  <div class="card"><b>Candidates (CSV)</b><div class="mut">Columns: name, ballot_order, and optionally party, running_mate, coalition. Replaces the whole list and clears all candidate images. Locked once forms arrive.</div><div class="row"><input type="file" id="canf" accept=".csv"><button id="canb">Import</button></div></div>
   <div class="card"><b>Add staff user</b><div class="row"><input id="nu" placeholder="username"><input id="np" type="password" placeholder="password (10+ chars)"><select id="nr"><option>clerk</option><option>adjudicator</option><option>qa_lead</option><option>auditor</option><option>admin</option></select><label><input type="checkbox" id="nt"> 2FA</label><button id="nb">Create</button></div><pre id="aout2" class="mut"></pre></div>
   <div class="card"><b>Users</b><div id="ulist"></div></div></section>
  <section id="aud" hidden><button id="av">Verify audit chain and evidence</button> <button class="sec" id="dg">Publish daily digest</button><pre id="aout" class="mut"></pre></section>
@@ -18,7 +39,7 @@
 <script>
 let T=localStorage.ke_tok||"",R="",B=[];const $=id=>document.getElementById(id);
 const api=async(p,o={})=>{const r=await fetch(p,{...o,headers:{"Content-Type":"application/json",Authorization:"Bearer "+T,...(o.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.status);return j};
-$("in").onclick=async()=>{try{const j=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:$("u").value,password:$("p").value,totp:$("t").value||null})});T=j.token;R=j.role;localStorage.ke_tok=T;localStorage.ke_role=R;start(j.username)}catch(e){$("err").textContent=e.message}};
+$("in").onclick=async()=>{try{const j=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:$("u").value,password:$("p").value,totp:$("t").value||null})});T=j.token;R=j.role;localStorage.ke_tok=T;localStorage.ke_role=R;localStorage.ke_super=j.super_admin?'1':'';start(j.username)}catch(e){$("err").textContent=e.message}};
 function start(n){$("login").hidden=true;$("app").hidden=false;$("who").textContent=n||"";R=R||localStorage.ke_role;api("/api/staff/ballot").then(b=>{B=b;next()});if(R=='admin')$('admtab').hidden=false}
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{["clerk","adj","qa","aud","adm"].forEach(s=>$(s).hidden=s!=b.dataset.tab);if(b.dataset.tab=="adj")disputes();if(b.dataset.tab=="qa")flags();if(b.dataset.tab=="adm")admin()});
 let cur=null;
@@ -42,7 +63,23 @@ $("rc").onclick=async()=>$("qout").textContent=JSON.stringify(await api("/api/st
 $("av").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/verify"),null,1);
 $("dg").onclick=async()=>$("aout").textContent=JSON.stringify(await api("/api/staff/audit/digest",{method:"POST"}),null,1);
 const up=async(p,f)=>{const fd=new FormData();fd.append("file",f);const r=await fetch(p,{method:"POST",headers:{Authorization:"Bearer "+T},body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail);return j};
-async function admin(){$("astat").textContent=JSON.stringify(await api("/api/admin/status"),null,1);
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMG=(k,n,v)=>v?`<img src="/api/public/candidates/${k}/${n}?v=${v}" alt="" style="width:46px;height:56px;object-fit:${k=='symbol'?'contain':'cover'};border-radius:6px;border:1px solid var(--line);background:#fff">`:`<span class="mut" style="display:inline-block;width:46px;text-align:center;font-size:11px">no ${k=='photo'?'photo':k=='deputy'?'deputy':'symbol'}</span>`;
+let CL=[];
+async function candidates(){const j=await api("/api/admin/candidates");CL=j.candidates;const sup=localStorage.ke_super==='1';
+ $("candlock").textContent=j.locked?"Forms have been received, so new candidates cannot be added or removed. Details and images can still be corrected.":"";
+ $("candlist2").innerHTML=CL.length?CL.map(c=>`<div class="row" style="margin:6px 0;align-items:center;gap:12px"><b style="width:26px;text-align:right">${c.ballot_order}</b>${IMG('photo',c.ballot_order,c.photo_v)}${IMG('deputy',c.ballot_order,c.deputy_v)}${IMG('symbol',c.ballot_order,c.symbol_v)}<div style="flex:1;min-width:200px"><div><b>${esc(c.name)}</b>${c.running_mate?` <span class="mut">and</span> ${esc(c.running_mate)}`:""}</div><div class="mut">${esc(c.party)}${c.coalition?" · "+esc(c.coalition):""}</div></div>${sup?`<button class="sec" data-ce="${c.ballot_order}">Edit</button>${j.locked?"":`<button class="sec" data-cd="${c.ballot_order}">Delete</button>`}`:""}</div>`).join(""):"<div class='mut'>No candidates yet. Placeholders are shown publicly until you add them.</div>";
+ document.querySelectorAll("[data-ce]").forEach(b=>b.onclick=()=>{const c=CL.find(x=>x.ballot_order==b.dataset.ce);$("cf_no").value=c.ballot_order;$("cf_name").value=c.name;$("cf_mate").value=c.running_mate;$("cf_party").value=c.party;$("cf_coal").value=c.coalition;$("cftitle").textContent="Edit candidate no. "+c.ballot_order;$("cf").scrollIntoView({behavior:"smooth"})});
+ document.querySelectorAll("[data-cd]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete candidate no. "+b.dataset.cd+"?"))return;try{await api("/api/admin/candidate/"+b.dataset.cd,{method:"DELETE"});candidates()}catch(x){alert(x.message)}})}
+function clearCF(){$("cf").reset();$("cftitle").textContent="Add a candidate";$("cf_msg").textContent=""}
+$("cf_clear").onclick=clearCF;
+$("cf").onsubmit=async e=>{e.preventDefault();const fd=new FormData();
+ fd.append("ballot_order",$("cf_no").value);fd.append("name",$("cf_name").value);fd.append("running_mate",$("cf_mate").value);fd.append("party",$("cf_party").value);fd.append("coalition",$("cf_coal").value);
+ for(const[k,id]of[["photo","cf_photo"],["deputy_photo","cf_deputy"],["symbol","cf_symbol"]]){const f=$(id).files[0];if(f)fd.append(k,f)}
+ $("cf_msg").textContent="Saving…";
+ try{const r=await fetch("/api/admin/candidate",{method:"POST",headers:{Authorization:"Bearer "+T},body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Check the form and try again");clearCF();$("cf_msg").textContent=j.created?"Candidate added.":"Candidate updated.";candidates();admin()}catch(x){$("cf_msg").textContent=x.message}};
+async function admin(){
+ const sup=localStorage.ke_super==='1';$('ro').hidden=sup;document.querySelectorAll('#adm .edit,#adm #regb,#adm #canb,#adm #nb,#adm #regf,#adm #canf').forEach(el=>{if(el.tagName==='FORM'){el.hidden=!sup}else{el.disabled=!sup}});candidates().catch(()=>{});$("astat").textContent=JSON.stringify(await api("/api/admin/status"),null,1);
  const us=await api("/api/admin/users");$("ulist").innerHTML=us.map(u=>`<div>${u.username} <span class="tag">${u.role}</span> ${u.active?"":"(disabled)"} ${u.totp?"2FA":""} ${u.active?`<a href="#" data-x="${u.id}">disable</a>`:""}</div>`).join("");
  document.querySelectorAll("[data-x]").forEach(a=>a.onclick=async e=>{e.preventDefault();try{await api("/api/admin/users/"+a.dataset.x+"/disable",{method:"POST"});admin()}catch(x){alert(x.message)}})}
 $("regb").onclick=async()=>{try{$("aout2").textContent=JSON.stringify(await up("/api/admin/registry",$("regf").files[0]));admin()}catch(x){$("aout2").textContent=x.message}};

@@ -153,3 +153,18 @@ section[id]{scroll-margin-top:92px}
 @media(max-width:520px){.herobar .cd{gap:6px}.herobar .statrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .foot .slogan{text-align:center;font-size:15px;font-weight:600;letter-spacing:.02em;color:var(--fg)}
+
+.tickets{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-top:10px}
+.tk{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.tk.ph{border-style:dashed}.tk.ph .tkname{color:var(--mut)}
+.tkno{position:absolute;top:10px;left:10px;min-width:28px;height:28px;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;padding:0 6px}
+.tkfaces{display:flex;gap:10px;justify-content:center;margin:8px 0 2px}
+.tkimg{width:92px;height:115px;object-fit:cover;border-radius:8px;background:var(--line);display:block}
+.tkimg.noimg{display:flex;align-items:flex-end;justify-content:center;overflow:hidden;color:color-mix(in srgb,var(--fg) 25%,transparent)}.tkimg.noimg svg{width:62%;height:auto;fill:currentColor;display:block}
+.tkname{font-weight:700;font-size:16px;text-align:center}.tkmate{text-align:center;font-size:14px}
+.tkparty{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:4px;padding-top:8px;border-top:1px solid var(--line);font-size:13px;text-align:left}
+.tksym{width:44px;height:44px;object-fit:contain;flex:none}
+.edit .grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.edit label{display:block;font-size:13px;color:var(--mut)}
+.edit input:not([type=file]){width:100%;margin-top:4px;color:var(--fg)}
+.edit input[type=file]{width:100%;margin-top:4px;font-size:12px;padding:6px}

@@ -1,3 +1,3 @@
-name,party,ballot_order
-Placeholder Candidate A,Party A,1
-Placeholder Candidate B,Party B,2
+name,ballot_order,party,running_mate,coalition
+Placeholder Candidate A,1,Party A,Placeholder Running Mate A,
+Placeholder Candidate B,2,Party B,Placeholder Running Mate B,Example Coalition
